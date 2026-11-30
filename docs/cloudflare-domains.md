@@ -77,8 +77,10 @@ exact redirect entries while retaining every existing entry:
 
 ```text
 https://admincatalog.brutti.my/
+https://admincatalog.brutti.my/?auth=invite
 https://admincatalog.brutti.my/?auth=recovery
 https://brutti-team.github.io/catalog/
+https://brutti-team.github.io/catalog/?auth=invite
 https://brutti-team.github.io/catalog/?auth=recovery
 ```
 
@@ -92,6 +94,15 @@ Keep any existing direct `/catalog/admin/` callback entries as well. Do not
 allow arbitrary preview origins or wildcard `*.pages.dev` auth callbacks.
 If a trusted Pages preview needs password-reset testing, add only that
 project's exact `/admin?auth=recovery` URL, then remove it when finished.
+
+In Authentication → Emails, **Invite user** uses `supabase/templates/invite.html`
+with the subject `You're invited to Brutti Catalog`. **Reset password** uses
+`supabase/templates/recovery.html` with this conditional subject for reinvitations
+and ordinary password resets.
+
+```gotemplate
+{{ if or (eq .RedirectTo "https://admincatalog.brutti.my/?auth=invite") (eq .RedirectTo "https://brutti-team.github.io/catalog/?auth=invite") }}You're invited to Brutti Catalog{{ else }}Reset your password{{ end }}
+```
 
 Password login continues using the existing Supabase Auth accounts and
 `catalog_admins`/staff-role checks. Staff sign in once on the new domain;

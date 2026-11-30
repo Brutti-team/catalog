@@ -115,6 +115,34 @@ test('rejected credentials do not grant staff access', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Catalog overview' })).toHaveCount(0);
 });
 
+for (const [action, intent, tokenType, heading] of [
+  ['Invite', 'invite', 'invite', 'Set your password'],
+  ['Reinvite', 'invite', 'recovery', 'Set your password'],
+  ['Forgot Password', 'recovery', 'recovery', 'Reset your password'],
+]) {
+  test(`${action} opens the correct form and returns to password sign-in`, async ({ page }) => {
+    const errors = await fixture(page, true);
+    const callback = new URLSearchParams({
+      type: tokenType, access_token: token, refresh_token: 'test-refresh',
+      token_type: 'bearer', expires_in: '3600',
+    });
+    await page.goto(`${adminOrigin}/?auth=${intent}#${callback}`);
+    await expect(page.getByRole('heading', { name: heading, exact: true })).toBeVisible();
+    await page.getByLabel('New password', { exact: true }).fill('catalog-test-password');
+    await page.getByLabel('Confirm password', { exact: true }).fill('catalog-test-password');
+    const passwordUpdate = page.waitForRequest(req => req.url() === `${api}/auth/v1/user` && req.method() === 'PUT');
+    await page.getByRole('button', { name: 'Save password' }).click();
+    expect((await passwordUpdate).postDataJSON().password).toBe('catalog-test-password');
+    await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeVisible();
+    await expect(page).toHaveURL(`${adminOrigin}/`);
+    await page.getByLabel('Email', { exact: true }).fill(user.email);
+    await page.getByLabel('Password', { exact: true }).fill('catalog-test-password');
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Catalog overview' })).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+}
+
 test('legacy links keep working and custom-domain legacy fragments become clean URLs', async ({ page }) => {
   await fixture(page);
   await page.goto('https://brutti-team.github.io/catalog/#/admin');

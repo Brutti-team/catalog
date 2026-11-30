@@ -21,8 +21,29 @@ it("captures invite/recovery fragment intent without treating arbitrary admin ro
   expect(readPasswordIntent({ hash: "", search: "?auth=recovery" })).toBe("recovery");
   expect(readPasswordIntent({ hash: "", search: "?auth=invite" })).toBe("invite");
   expect(readPasswordIntent({ hash: "#error=access_denied&error_code=otp_expired", search: "" })).toBe("invite");
-  expect(readPasswordIntent({ hash: "#type=recovery", search: "?auth=invite" })).toBe("recovery");
+  expect(readPasswordIntent({ hash: "#type=recovery", search: "?auth=recovery" })).toBe("recovery");
   expect(readPasswordIntent({ hash: "#/admin", search: "" })).toBeNull();
+});
+it("opens password setup for a reinvitation delivered with a recovery token", async () => {
+  vi.stubGlobal("window", { location: {
+    hash: "#type=recovery&access_token=callback-token&refresh_token=callback-refresh",
+    search: "?auth=invite",
+  } });
+  const { initialPasswordIntent, hasPasswordCallbackSession } = await import("../src/lib/catalog");
+  expect(initialPasswordIntent).toBe("invite");
+  expect(await hasPasswordCallbackSession()).toBe(true);
+});
+it("keeps Forgot Password on its recovery redirect even after an invitation", async () => {
+  vi.stubGlobal("window", { location: {
+    origin: "https://admincatalog.brutti.my", pathname: "/", hash: "", search: "?auth=invite",
+  } });
+  fake.resetPasswordForEmail.mockResolvedValue({ error: null });
+  const { hasPasswordCallbackSession, requestPasswordReset } = await import("../src/lib/catalog");
+  expect(await hasPasswordCallbackSession()).toBe(false);
+  await requestPasswordReset("staff@example.com");
+  expect(fake.resetPasswordForEmail).toHaveBeenCalledExactlyOnceWith("staff@example.com", {
+    redirectTo: "https://admincatalog.brutti.my/?auth=recovery",
+  });
 });
 it.each([null, { id: "expired-user" }])("never updates a password when server verification fails", async user => {
   fake.getUser.mockResolvedValue({ data: { user }, error: user ? { message: "expired" } : null });

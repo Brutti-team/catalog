@@ -13,7 +13,10 @@ export type PasswordIntent = "invite" | "recovery";
 export function readPasswordIntent(location: { hash: string; search: string }): PasswordIntent | null {
   const hash = new URLSearchParams(location.hash.replace(/^#/, ""));
   const query = new URLSearchParams(location.search);
-  const type = hash.get("type") || query.get("auth");
+  const intent = query.get("auth");
+  const type = hash.get("type") || intent;
+  // Supabase delivers a reinvitation to a confirmed address with a recovery token.
+  if (type === "recovery" && intent === "invite") return "invite";
   if (type === "invite" || type === "recovery") return type;
   // Older invitation links can return only an expired OTP error, without type.
   // Show the invalid-link screen rather than silently returning to normal login.

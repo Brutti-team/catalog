@@ -18,6 +18,7 @@ const fake = vi.hoisted(() => ({
   signInWithPassword: vi.fn(),
   signOut: vi.fn(),
   onAuthStateChange: vi.fn(),
+  rpc: vi.fn(),
   from: vi.fn(),
   storageFrom: vi.fn(),
   createClient: vi.fn(),
@@ -33,6 +34,7 @@ vi.mock("@supabase/supabase-js", () => ({
         signOut: fake.signOut,
         onAuthStateChange: fake.onAuthStateChange,
       },
+      rpc: fake.rpc,
       from: fake.from,
       storage: { from: fake.storageFrom },
     };
@@ -165,6 +167,7 @@ describe("configured Supabase catalog", () => {
 
   it("delegates credentials to Supabase authentication", async () => {
     fake.signInWithPassword.mockResolvedValue({ error: null });
+    fake.rpc.mockResolvedValue({ error: null });
     fake.signOut.mockResolvedValue({ error: null });
     const catalog = await import("../src/lib/catalog");
     await catalog.signIn(" admin@example.com ", "password");
@@ -173,6 +176,8 @@ describe("configured Supabase catalog", () => {
       email: "admin@example.com",
       password: "password",
     });
+    expect(fake.rpc).toHaveBeenCalledWith("catalog_activate_staff");
+    expect(fake.signInWithPassword.mock.invocationCallOrder[0]).toBeLessThan(fake.rpc.mock.invocationCallOrder[0]);
     expect(fake.signOut).toHaveBeenCalledOnce();
   });
 
