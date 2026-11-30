@@ -19,7 +19,7 @@ it.each(['https://brutti-team.github.io', 'https://admincatalog.brutti.my'])(
   'keeps invitation CORS and redirect tied to the authorised origin %s', origin => {
     expect(catalogStaffOriginAllowed(origin)).toBe(true);
     expect(catalogInvitationHeaders(origin)['Access-Control-Allow-Origin']).toBe(origin);
-    expect(catalogInvitationRedirect(origin)).toBe(origin === 'https://brutti-team.github.io' ? `${origin}/catalog/` : `${origin}/`);
+    expect(catalogInvitationRedirect(origin)).toBe(origin === 'https://brutti-team.github.io' ? `${origin}/catalog/?auth=invite` : `${origin}/?auth=invite`);
   },
 );
 

@@ -9,8 +9,8 @@ export function catalogStaffOriginAllowed(origin: string | null): boolean {
 
 export function catalogInvitationRedirect(origin: string | null): string {
   return origin === STAFF_CATALOG_ORIGIN
-    ? `${STAFF_CATALOG_ORIGIN}/`
-    : `${LEGACY_CATALOG_ORIGIN}/catalog/`;
+    ? `${STAFF_CATALOG_ORIGIN}/?auth=invite`
+    : `${LEGACY_CATALOG_ORIGIN}/catalog/?auth=invite`;
 }
 
 export function catalogInvitationHeaders(origin: string | null): Record<string, string> {

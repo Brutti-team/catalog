@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-const fake = vi.hoisted(() => ({ getUser: vi.fn(), getSession: vi.fn(), updateUser: vi.fn(), resetPasswordForEmail: vi.fn(), createClient: vi.fn() }));
-vi.mock("@supabase/supabase-js", () => ({ createClient: (...args: unknown[]) => { fake.createClient(...args); return { auth: fake }; } }));
+const fake = vi.hoisted(() => ({ getUser: vi.fn(), getSession: vi.fn(), updateUser: vi.fn(), resetPasswordForEmail: vi.fn(), signOut: vi.fn(), rpc: vi.fn(), createClient: vi.fn() }));
+vi.mock("@supabase/supabase-js", () => ({ createClient: (...args: unknown[]) => { fake.createClient(...args); return { auth: fake, rpc: fake.rpc }; } }));
 beforeEach(() => {
   vi.resetModules(); vi.clearAllMocks();
   vi.stubEnv("VITE_SUPABASE_URL", "https://example.supabase.co");
@@ -10,6 +10,8 @@ beforeEach(() => {
   fake.getSession.mockResolvedValue({ data: { session: { access_token: "callback-token" } }, error: null });
   fake.getUser.mockResolvedValue({ data: { user: { id: "invited-user" } }, error: null });
   fake.updateUser.mockResolvedValue({ error: null });
+  fake.rpc.mockResolvedValue({ error: null });
+  fake.signOut.mockResolvedValue({ error: null });
 });
 afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
 it("captures invite/recovery fragment intent without treating arbitrary admin routes as a password callback", async () => {
@@ -17,6 +19,9 @@ it("captures invite/recovery fragment intent without treating arbitrary admin ro
   expect(readPasswordIntent({ hash: "#access_token=mock&type=invite", search: "" })).toBe("invite");
   expect(readPasswordIntent({ hash: "#access_token=mock&type=recovery", search: "" })).toBe("recovery");
   expect(readPasswordIntent({ hash: "", search: "?auth=recovery" })).toBe("recovery");
+  expect(readPasswordIntent({ hash: "", search: "?auth=invite" })).toBe("invite");
+  expect(readPasswordIntent({ hash: "#error=access_denied&error_code=otp_expired", search: "" })).toBe("invite");
+  expect(readPasswordIntent({ hash: "#type=recovery", search: "?auth=invite" })).toBe("recovery");
   expect(readPasswordIntent({ hash: "#/admin", search: "" })).toBeNull();
 });
 it.each([null, { id: "expired-user" }])("never updates a password when server verification fails", async user => {
@@ -30,6 +35,8 @@ it("verifies the real user before changing only the password", async () => {
   await completePassword("new-test-password");
   expect(fake.getUser.mock.invocationCallOrder[0]).toBeLessThan(fake.updateUser.mock.invocationCallOrder[0]);
   expect(fake.updateUser).toHaveBeenCalledExactlyOnceWith({ password: "new-test-password" });
+  expect(fake.rpc).toHaveBeenCalledWith("catalog_mark_password_ready");
+  expect(fake.signOut).toHaveBeenCalledWith({ scope: "local" });
 });
 it("propagates Auth password errors without claiming success", async () => {
   fake.updateUser.mockResolvedValue({ error: { message: "Password policy rejected" } });
@@ -66,5 +73,14 @@ it("rejects a cached session whose token differs from the callback", async () =>
   const { completePassword } = await import("../src/lib/catalog");
   await expect(completePassword("new-test-password")).rejects.toThrow("expired or invalid");
   expect(fake.getUser).not.toHaveBeenCalled();
+  expect(fake.updateUser).not.toHaveBeenCalled();
+});
+
+it("rejects an expired invite without a type or any callback credentials", async () => {
+  vi.stubGlobal("window", { location: { hash: "#error=access_denied&error_code=otp_expired", search: "" } });
+  const { initialPasswordIntent, hasPasswordCallbackSession, completePassword } = await import("../src/lib/catalog");
+  expect(initialPasswordIntent).toBe("invite");
+  expect(await hasPasswordCallbackSession()).toBe(false);
+  await expect(completePassword("new-test-password")).rejects.toThrow("expired or invalid");
   expect(fake.updateUser).not.toHaveBeenCalled();
 });

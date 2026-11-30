@@ -12,8 +12,13 @@ const key = (import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || import.meta.env.VI
 export type PasswordIntent = "invite" | "recovery";
 export function readPasswordIntent(location: { hash: string; search: string }): PasswordIntent | null {
   const hash = new URLSearchParams(location.hash.replace(/^#/, ""));
-  const type = hash.get("type") || new URLSearchParams(location.search).get("auth");
-  return type === "invite" || type === "recovery" ? type : null;
+  const query = new URLSearchParams(location.search);
+  const type = hash.get("type") || query.get("auth");
+  if (type === "invite" || type === "recovery") return type;
+  // Older invitation links can return only an expired OTP error, without type.
+  // Show the invalid-link screen rather than silently returning to normal login.
+  if ((hash.get("error_code") || query.get("error_code")) === "otp_expired") return "invite";
+  return null;
 }
 // Capture before createClient processes and clears Supabase's callback fragment.
 export const initialPasswordIntent = typeof window === "undefined" ? null : readPasswordIntent(window.location);
