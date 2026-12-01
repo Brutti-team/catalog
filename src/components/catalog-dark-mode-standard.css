@@ -135,7 +135,8 @@
   --period-muted:var(--dark-muted);
 }
 /* Secondary surfaces, not semantic status badges or primary action colours. */
-.admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab] :is(.catalog-management-heading,.catalog-product-hero,.catalog-products-panel,.brutti-album__header-v2,.brutti-album__toolbar,.brutti-album__table-shell,.account-heading,.account-table-wrap,.account-identity,.account-settings,.account-mini,.catalog-pending-staff,.catalog-last-activity) {
+.admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab] :is(.catalog-management-heading,.catalog-product-hero,.catalog-products-panel,.brutti-album__header-v2,.brutti-album__toolbar,.brutti-album__table-shell,.account-table-wrap,.account-identity,.account-settings,.account-mini,.catalog-pending-staff,.catalog-last-activity),
+.admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab]:not([data-active-tab="profile"]) .account-heading {
   background:var(--dark-panel) !important;
   border-color:var(--dark-line) !important;
   box-shadow:var(--brutti-dark-elevation) !important;
