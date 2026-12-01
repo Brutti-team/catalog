@@ -1,11 +1,11 @@
 /* Standard staff dark theme — paint only, after legacy glass layers.
    Never affect public catalog, light mode, sizing, routes or media. */
 .admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab] {
-  --dark-canvas:#1c1d20;
-  --dark-panel:#292b2f;
-  --dark-control:#323439;
-  --dark-hover:#3c3f45;
-  --dark-line:#414349;
+  --dark-canvas:#101010;
+  --dark-panel:#212121;
+  --dark-control:#2f2f2f;
+  --dark-hover:#383838;
+  --dark-line:#383838;
   --dark-text:#f3f4f6;
   --dark-muted:#b9bcc4;
   --dark-accent:#91cdb1;
@@ -36,7 +36,7 @@
   background:var(--dark-canvas) !important;
 }
 .admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab] > .sidebar, .admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab] .topbar.catalog-os-topbar {
-  background:#25272b !important;
+  background:#171717 !important;
   border-color:var(--dark-line) !important;
   box-shadow:none !important;
 }
@@ -75,14 +75,14 @@
 }
 .admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab="overview"] {
   --og-panel:var(--dark-panel);
-  --og-inner:#24262a;
+  --og-inner:#1b1b1b;
   --og-tile:var(--dark-control);
   --og-border:var(--dark-line);
   --og-line:var(--dark-line);
   --og-ink:var(--dark-text);
   --og-muted:var(--dark-muted);
   --og-accent:var(--dark-accent);
-  --og-track:#414349;
+  --og-track:#383838;
   --og-fill:#65ac84;
   --og-hover:var(--dark-hover);
   --og-depth:0 3px 12px rgba(0,0,0,.12);
@@ -112,11 +112,11 @@
 }
 .admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab="overview"] .brutti-glass-overview .brutti-glass-panels.customer-insights-workbench .brutti-category-row.atelier-category-row:hover {
   background:var(--dark-hover) !important;
-  border-color:#505058 !important;
+  border-color:#484848 !important;
   box-shadow:none !important;
 }
 .admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab="overview"] .brutti-glass-overview .brutti-glass-panels.customer-insights-workbench .brutti-category-count {
-  background:#333338 !important;
+  background:#2f2f2f !important;
   border-color:var(--dark-line) !important;
   color:var(--dark-text) !important;
 }
@@ -147,7 +147,7 @@
   box-shadow:var(--brutti-dark-elevation) !important;
 }
 .admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab] :is(.category-card,.catalog-gallery-card,.brutti-album__folder,.brutti-album__card):hover {
-  border-color:#505058 !important;
+  border-color:#484848 !important;
 }
 .admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab] .category-card .category-card-body {background:var(--dark-panel) !important;border-color:var(--dark-line) !important;}
 .admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab] .catalog-products-panel :is(.catalog-product-controls,.table-toolbar,.catalog-products-filter-summary) {
@@ -168,7 +168,7 @@
 }
 .admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab] .catalog-products-panel .table-scroll tbody tr.catalog-inventory-row:nth-child(even) td,
 .admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab] .account-center--users .account-table tr:nth-child(even) td {
-  background:#2d2f34 !important;
+  background:#242424 !important;
 }
 .admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab] .catalog-products-panel .table-scroll tbody tr.catalog-inventory-row:hover td,
 .admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab] .brutti-album__table tbody tr:hover,
@@ -496,16 +496,16 @@
    Admin dark mode only. Keep the green sidebar-public-link / catalog-photo-link
    artwork and all its styles unchanged. No layout or application logic changes. */
 .admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab] > .sidebar nav .nav-item:not(.active):hover {
-  background: #303237 !important;
+  background: #262626 !important;
   border-color: transparent !important;
   color: var(--dark-text) !important;
   box-shadow: none !important;
 }
 .admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab] > .sidebar nav .nav-item.active,
 .admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab] > .sidebar nav .nav-item.active:hover {
-  background: #3b3e44 !important;
+  background: #2b2b2b !important;
   background-image: none !important;
-  border-color: #484b52 !important;
+  border-color: #383838 !important;
   box-shadow: none !important;
   color: var(--dark-text) !important;
 }
@@ -519,8 +519,8 @@
   outline-offset: -2px;
 }
 .admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab] .topbar :is(.catalog-header-search,.header-profile,.catalog-header-icon-button,.theme-toggle) {
-  background: #323439 !important;
-  border-color: #414349 !important;
+  background: #2f2f2f !important;
+  border-color: #383838 !important;
   box-shadow: none !important;
 }
 .admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab] .topbar :is(.catalog-header-search,.header-profile,.catalog-header-icon-button,.theme-toggle):hover {
@@ -532,7 +532,7 @@
   --ap-rule: var(--dark-line);
   --ap-glass: var(--dark-panel);
   --ap-soft: var(--dark-control);
-  --ap-hover: #34363b;
+  --ap-hover: #303030;
   --ap-shadow: 0 2px 8px rgba(0,0,0,.16);
 }
 .admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab] .account-center.account-center--users .ap-directory .ap-panel {
@@ -581,32 +581,32 @@
 }
 .admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab="overview"] .brutti-glass-overview .brutti-glass-panels.customer-insights-workbench > section.brutti-category-panel.atelier-categories,
 .admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab="overview"] .brutti-glass-overview .brutti-glass-panels.customer-insights-workbench > section.customer-insights-panel.is-compact {
-  background: #292b2f !important;
+  background: #212121 !important;
   background-image: none !important;
-  border: 1px solid #414349 !important;
+  border: 1px solid #383838 !important;
   
   box-shadow: none !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
 }
 .admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab="overview"] .brutti-glass-overview .brutti-glass-panels.customer-insights-workbench .brutti-category-row.atelier-category-row {
-  background: #323439 !important;
-  border-color: #414349 !important;
+  background: #2f2f2f !important;
+  border-color: #383838 !important;
   
   box-shadow: none !important;
 }
 .admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab="overview"] .brutti-glass-overview .brutti-glass-panels.customer-insights-workbench .brutti-category-row.atelier-category-row:hover {
-  background: #3c3f45 !important;
+  background: #383838 !important;
 }
-.admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab="overview"] .brutti-glass-overview .brutti-glass-panels.customer-insights-workbench .brutti-category-count {background:#3c3f45 !important;}
+.admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab="overview"] .brutti-glass-overview .brutti-glass-panels.customer-insights-workbench .brutti-category-count {background:#383838 !important;}
 .admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab="overview"] .brutti-glass-overview .brutti-glass-backdrop {display:none !important;}
 @media (min-width: 1100px) {
   .admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab="overview"] > .admin-main > .admin-content > .catalog-command.brutti-editorial-hero {
     
     
     
-    background: #292b2f !important;
-    border: 1px solid #414349 !important;
+    background: #212121 !important;
+    border: 1px solid #383838 !important;
     
     box-shadow: none !important;
   }
@@ -618,30 +618,30 @@
     
     box-shadow: none !important;
   }
-  .admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab="overview"] > .admin-main > .admin-content > .catalog-command.brutti-editorial-hero .catalog-command-art {background:#292b2f !important; }
-  .admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab="overview"] > .admin-main > .admin-content > .catalog-command.brutti-editorial-hero .catalog-command-art::after {background:linear-gradient(90deg,#292b2f,rgba(41,43,47,.15) 35%,transparent 70%) !important;}
+  .admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab="overview"] > .admin-main > .admin-content > .catalog-command.brutti-editorial-hero .catalog-command-art {background:#212121 !important; }
+  .admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab="overview"] > .admin-main > .admin-content > .catalog-command.brutti-editorial-hero .catalog-command-art::after {background:linear-gradient(90deg,#212121,rgba(33,33,33,.15) 35%,transparent 70%) !important;}
   .admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab="overview"] > .admin-main > .admin-content > .catalog-command.brutti-editorial-hero .catalog-command-art > img {filter:none !important;}
 }
 
 
-/* NEUTRAL SLATE PALETTE — dark staff only. No green cast, no near-black canvas.
+/* NEUTRAL BLACK PALETTE — dark staff only. Neutral black canvas and charcoal surfaces.
    The sidebar public-catalog tile and semantic status colours retain their own artwork. */
 .admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab] > .sidebar,
-.admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab] .topbar.catalog-os-topbar { background:#25272b !important; background-image:none !important; }
+.admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab] .topbar.catalog-os-topbar { background:#171717 !important; background-image:none !important; }
 .admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab] .admin-main,
-.admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab] .admin-main > .admin-content {background:#1c1d20 !important; background-image:none !important;}
+.admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab] .admin-main > .admin-content {background:#101010 !important; background-image:none !important;}
 .admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab="overview"] .brutti-glass-overview .brutti-glass-panels.customer-insights-workbench > section.customer-insights-panel.is-compact,
 .admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab="overview"] .brutti-glass-overview .brutti-glass-panels.customer-insights-workbench > section.brutti-category-panel.atelier-categories {background:var(--dark-panel) !important;}
 .admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab="overview"] .brutti-glass-overview .brutti-glass-panels.customer-insights-workbench .brutti-category-row.atelier-category-row {background:var(--dark-control) !important;}
 .admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab="overview"] .brutti-glass-overview .brutti-glass-panels.customer-insights-workbench .brutti-category-row.atelier-category-row:hover {background:var(--dark-hover) !important;}
 @media (min-width: 1100px) {
   .admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab="overview"] > .admin-main > .admin-content > .catalog-command.brutti-editorial-hero, .admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab="overview"] > .admin-main > .admin-content > .catalog-command.brutti-editorial-hero .catalog-command-content, .admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab="overview"] > .admin-main > .admin-content > .catalog-command.brutti-editorial-hero .catalog-command-art {
-    background:#292b2f !important;
+    background:#212121 !important;
     background-image:none !important;
     border-color:var(--dark-line) !important;
   }
   .admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab="overview"] > .admin-main > .admin-content > .catalog-command.brutti-editorial-hero .catalog-command-art::after {
-    background:linear-gradient(90deg,#292b2f 0%,rgba(41,43,47,.55) 14%,rgba(41,43,47,0) 55%) !important;
+    background:linear-gradient(90deg,#212121 0%,rgba(33,33,33,.55) 14%,rgba(33,33,33,0) 55%) !important;
   }
   .admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab="overview"] > .admin-main > .admin-content > .catalog-command.brutti-editorial-hero :is(.catalog-hero-secondary,.catalog-hero-tertiary) {background:var(--dark-control) !important; border-color:var(--dark-line) !important; color:var(--dark-text) !important;}
   .admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab="overview"] > .admin-main > .admin-content > .catalog-command.brutti-editorial-hero :is(.catalog-hero-secondary,.catalog-hero-tertiary):hover {background:var(--dark-hover) !important;}
