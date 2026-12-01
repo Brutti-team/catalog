@@ -1,14 +1,14 @@
 /* Standard staff dark theme — paint only, after legacy glass layers.
    Never affect public catalog, light mode, sizing, routes or media. */
 .admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab] {
-  --dark-canvas:#101012;
-  --dark-panel:#1c1c20;
-  --dark-control:#252529;
-  --dark-hover:#2c2c31;
-  --dark-line:#343439;
-  --dark-text:#f1f1f3;
-  --dark-muted:#a8a8b0;
-  --dark-accent:#82c7a0;
+  --dark-canvas:#101313;
+  --dark-panel:#1f2425;
+  --dark-control:#292f31;
+  --dark-hover:#333a3c;
+  --dark-line:#353d3f;
+  --dark-text:#f2f5f5;
+  --dark-muted:#b0b9bc;
+  --dark-accent:#91cdb1;
   --brutti-dark-canvas:var(--dark-canvas);
   --brutti-dark-surface:var(--dark-panel);
   --brutti-dark-raised:var(--dark-panel);
@@ -36,7 +36,7 @@
   background:var(--dark-canvas) !important;
 }
 .admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab] > .sidebar, .admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab] .topbar.catalog-os-topbar {
-  background:#18181b !important;
+  background:#1c2122 !important;
   border-color:var(--dark-line) !important;
   box-shadow:none !important;
 }
@@ -75,14 +75,14 @@
 }
 .admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab="overview"] {
   --og-panel:var(--dark-panel);
-  --og-inner:#17171a;
+  --og-inner:#191e1f;
   --og-tile:var(--dark-control);
   --og-border:var(--dark-line);
   --og-line:var(--dark-line);
   --og-ink:var(--dark-text);
   --og-muted:var(--dark-muted);
   --og-accent:var(--dark-accent);
-  --og-track:#3b3b41;
+  --og-track:#394345;
   --og-fill:#65ac84;
   --og-hover:var(--dark-hover);
   --og-depth:0 3px 12px rgba(0,0,0,.12);
@@ -127,7 +127,7 @@
 .admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab="overview"] .brutti-glass-overview .brutti-glass-panels.customer-insights-workbench .brutti-category-image img {filter:none !important;}
 .admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab="overview"] .customer-insights-panel.is-compact .customer-insights-period-picker {
   --period-surface:var(--dark-control);
-  --period-menu:#252529;
+  --period-menu:var(--dark-control);
   --period-selected:#333b36;
   --period-hover:var(--dark-hover);
   --period-border:var(--dark-line);
@@ -167,7 +167,7 @@
 }
 .admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab] .catalog-products-panel .table-scroll tbody tr.catalog-inventory-row:nth-child(even) td,
 .admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab] .account-center--users .account-table tr:nth-child(even) td {
-  background:#202024 !important;
+  background:#222728 !important;
 }
 .admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab] .catalog-products-panel .table-scroll tbody tr.catalog-inventory-row:hover td,
 .admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab] .brutti-album__table tbody tr:hover,
@@ -488,4 +488,82 @@
  :is(.pub-app,.admin-app) dialog.pub-pdf-dialog:not(.staff-pdf-preview-dialog) fieldset {gap:8px!important;}
  :is(.pub-app,.admin-app) dialog.pub-pdf-dialog:not(.staff-pdf-preview-dialog) .pub-pdf-option {min-height:54px!important;padding:7px 11px!important;}
  :is(.pub-app,.admin-app) dialog.pub-pdf-dialog:not(.staff-pdf-preview-dialog) .pub-pdf-summary {padding:10px 0!important;margin:12px 0 9px!important;}
+}
+
+
+/* BRUTTI MATTE GRAPHITE — DEC 2026
+   Admin dark mode only. Keep the green sidebar-public-link / catalog-photo-link
+   artwork and all its styles unchanged. No layout or application logic changes. */
+.admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab] > .sidebar nav .nav-item:not(.active):hover {
+  background: #272e30 !important;
+  border-color: transparent !important;
+  color: var(--dark-text) !important;
+  box-shadow: none !important;
+}
+.admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab] > .sidebar nav .nav-item.active,
+.admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab] > .sidebar nav .nav-item.active:hover {
+  background: #30383a !important;
+  background-image: none !important;
+  border-color: #3b4547 !important;
+  border-radius: 8px !important;
+  box-shadow: none !important;
+  color: var(--dark-text) !important;
+}
+.admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab] > .sidebar nav .nav-item.active .nav-icon,
+.admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab] > .sidebar nav .nav-item.active .nav-icon svg {
+  color: #9cdbbb !important;
+  background: transparent !important;
+}
+.admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab] > .sidebar nav .nav-item:focus-visible {
+  outline: 2px solid var(--dark-accent) !important;
+  outline-offset: -2px;
+}
+.admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab] .topbar :is(.catalog-header-search,.header-profile,.catalog-header-icon-button,.theme-toggle) {
+  background: #292f31 !important;
+  border-color: #394143 !important;
+  box-shadow: none !important;
+}
+.admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab] .topbar :is(.catalog-header-search,.header-profile,.catalog-header-icon-button,.theme-toggle):hover {
+  background: var(--dark-hover) !important;
+}
+.admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab] .account-center.account-center--users {
+  --ap-ink: var(--dark-text);
+  --ap-muted: var(--dark-muted);
+  --ap-rule: var(--dark-line);
+  --ap-glass: var(--dark-panel);
+  --ap-soft: var(--dark-control);
+  --ap-hover: #293133;
+  --ap-shadow: 0 2px 8px rgba(0,0,0,.16);
+}
+.admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab] .account-center.account-center--users .ap-directory .ap-panel {
+  background: var(--dark-panel) !important;
+  border-color: var(--dark-line) !important;
+  border-radius: 10px !important;
+  box-shadow: 0 2px 8px rgba(0,0,0,.16) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+.admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab] .account-center.account-center--users .ap-directory .ap-panel :is(.account-table-title,.catalog-pending-staff-heading) {
+  background: var(--dark-panel) !important;
+  border-bottom-color: var(--dark-line) !important;
+}
+.admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab] .account-center.account-center--users .ap-directory .ap-panel .account-table th {
+  background: var(--dark-control) !important;
+  color: var(--dark-muted) !important;
+  border-color: var(--dark-line) !important;
+}
+.admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab] .account-center.account-center--users .ap-directory .ap-pending-columns {
+  color: var(--dark-muted) !important;
+  border-bottom-color: var(--dark-line) !important;
+}
+.admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab] .account-center.account-center--users .ap-directory .catalog-pending-staff-item {
+  background: transparent !important;
+  border-color: var(--dark-line) !important;
+}
+.admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab] .account-center.account-center--users .ap-directory .catalog-pending-staff-item:hover,
+.admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab] .account-center.account-center--users .ap-directory .account-table tbody tr:hover td {
+  background: var(--dark-hover) !important;
+}
+.admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab] .account-center.account-center--users .ap-directory :is(.catalog-pending-staff-heading h2,.catalog-pending-staff-identity strong,.account-table td strong) {
+  color: var(--dark-text) !important;
 }
