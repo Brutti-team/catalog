@@ -801,3 +801,16 @@
   outline:2px solid var(--dark-accent) !important;
   outline-offset:-2px;
 }
+
+
+/* PROFILE HEADING DARK PARITY — the light profile uses an unboxed heading.
+   Remove the generic account-heading panel paint only for My Profile. */
+.admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab="profile"] .account-center.account-center--profile .account-heading {
+  background:transparent !important;
+  background-image:none !important;
+  border-color:transparent !important;
+  box-shadow:none !important;
+}
+.admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab="profile"] .account-center.account-center--profile .account-heading .eyebrow {color:var(--dark-accent) !important;}
+.admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab="profile"] .account-center.account-center--profile .account-heading h1 {color:var(--dark-text) !important;}
+.admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab="profile"] .account-center.account-center--profile .account-heading p {color:var(--dark-muted) !important;}
