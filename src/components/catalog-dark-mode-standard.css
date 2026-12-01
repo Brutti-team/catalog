@@ -815,3 +815,51 @@
 .admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab="profile"] .account-center.account-center--profile .account-heading .eyebrow {color:var(--dark-accent) !important;}
 .admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab="profile"] .account-center.account-center--profile .account-heading h1 {color:var(--dark-text) !important;}
 .admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab="profile"] .account-center.account-center--profile .account-heading p {color:var(--dark-muted) !important;}
+
+
+/* ALBUM TOOLBAR DARK PARITY — keep the shared light layout; fix low contrast and nested search paint. */
+.admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab="album"] .brutti-album .brutti-album__toolbar {
+  background:transparent !important;
+  background-image:none !important;
+  border-color:transparent !important;
+  box-shadow:none !important;
+}
+.admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab="album"] .brutti-album .brutti-album__toolbar :is(.brutti-album__tabs,.brutti-album__view-switch) > button {
+  color:var(--dark-text) !important;
+  -webkit-text-fill-color:currentColor !important;
+}
+.admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab="album"] .brutti-album .brutti-album__toolbar :is(.brutti-album__tabs,.brutti-album__view-switch) > button svg,
+.admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab="album"] .brutti-album .brutti-album__toolbar :is(.brutti-album__tabs,.brutti-album__view-switch) > button span {
+  color:inherit !important;
+}
+.admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab="album"] .brutti-album .brutti-album__toolbar :is(.brutti-album__tabs,.brutti-album__view-switch) > button:not([aria-pressed="true"]) {
+  background:transparent !important;
+  color:var(--dark-muted) !important;
+}
+.admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab="album"] .brutti-album .brutti-album__toolbar :is(.brutti-album__tabs,.brutti-album__view-switch) > button:not([aria-pressed="true"]):is(:hover,:focus-visible) {
+  background:var(--dark-hover) !important;
+  color:var(--dark-text) !important;
+}
+.admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab="album"] .brutti-album .brutti-album__toolbar :is(.brutti-album__tabs,.brutti-album__view-switch) > button[aria-pressed="true"] {
+  background:#3d6a4d !important;
+  color:#fff !important;
+}
+.admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab="album"] .brutti-album .brutti-album__toolbar .brutti-album__search {
+  background:var(--dark-control) !important;
+  background-image:none !important;
+  border-color:var(--dark-line) !important;
+  color:var(--dark-text) !important;
+}
+.admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab="album"] .brutti-album .brutti-album__toolbar .brutti-album__search input {
+  background:transparent !important;
+  background-image:none !important;
+  color:var(--dark-text) !important;
+  box-shadow:none !important;
+}
+.admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab="album"] .brutti-album .brutti-album__toolbar .brutti-album__search input::placeholder {
+  color:var(--dark-muted) !important;
+  opacity:1 !important;
+}
+.admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab="album"] .brutti-album .brutti-album__toolbar .brutti-album__search:focus-within {
+  border-color:var(--dark-accent) !important;
+}
