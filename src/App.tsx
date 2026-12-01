@@ -98,6 +98,36 @@ const deferredModuleFallback = <div role="status" aria-live="polite" style={{ pa
 
 
 type Tab = "overview" | "products" | "album" | "categories" | "profile" | "users" | "activity";
+
+// Keep the current staff page across a browser reload, within this tab/session.
+// Stored values are only a navigation preference, never an authorization grant.
+const ADMIN_TAB_SESSION_KEY = "brutti-catalog-current-admin-tab";
+function rememberAdminTab(email: string, tab: Tab) {
+  if (!email) return;
+  try {
+    window.sessionStorage.setItem(ADMIN_TAB_SESSION_KEY, JSON.stringify({ email: email.trim().toLowerCase(), tab }));
+  } catch { /* Navigation still works when browser storage is unavailable. */ }
+}
+function restoreAdminTab(email: string, role: StaffRole | null, managementReady: boolean): Tab {
+  try {
+    const stored = JSON.parse(window.sessionStorage.getItem(ADMIN_TAB_SESSION_KEY) || "null");
+    if (!email || stored?.email !== email.trim().toLowerCase()) return "overview";
+    switch (stored.tab) {
+      case "overview": case "products": case "album": case "profile": case "activity":
+        return stored.tab;
+      case "categories":
+        return role && role !== "editor" ? "categories" : "overview";
+      case "users":
+        return managementReady && (role === "admin" || role === "super_admin") ? "users" : "overview";
+      default:
+        return "overview";
+    }
+  } catch { return "overview"; }
+}
+function clearRememberedAdminTab() {
+  try { window.sessionStorage.removeItem(ADMIN_TAB_SESSION_KEY); }
+  catch { /* Storage may be unavailable. */ }
+}
 // Render older or incomplete records without crashing the Products view.
 const label = (s: string | null | undefined) =>
   (typeof s === "string" ? s : "")
@@ -434,6 +464,10 @@ export default function App() {
   useEffect(() => {
     void refreshAuth();
     const unsub = subscribeAuth(event => {
+      if (event === "SIGNED_OUT") {
+        clearRememberedAdminTab();
+        setTab("overview");
+      }
       // Supabase can re-emit SIGNED_IN when tabs gain focus. Explicit login
       // verifies the session below; do not restart the verification spinner.
       if (event === "INITIAL_SESSION" || event === "SIGNED_IN" || event === "TOKEN_REFRESHED") return;
@@ -487,6 +521,7 @@ export default function App() {
       window.clearTimeout(deadline);
       setAccountRole(null);
       setAccountsReady(false);
+      setTab(restoreAdminTab(email, null, false));
       setAccountCheckedFor(email);
       console.warn("Catalog role verification unavailable", reason);
     };
@@ -502,6 +537,7 @@ export default function App() {
       setAccountRole(info.role);
       setAccountsReady(info.managementReady);
       setAccountName(info.displayName);
+      setTab(restoreAdminTab(email, info.role, info.managementReady));
       setAccountCheckedFor(email);
     }).catch(fail);
     return () => { active = false; window.clearTimeout(deadline); };
@@ -544,6 +580,7 @@ export default function App() {
     setMobileMoreOpen(false);
   };
   const switchTab = (next: Tab) => {
+    rememberAdminTab(auth.email, next);
     setTab(next);
     setOverviewFavouriteOpen(false);
     setMobileNav(false);
