@@ -567,3 +567,79 @@
 .admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab] .account-center.account-center--users .ap-directory :is(.catalog-pending-staff-heading h2,.catalog-pending-staff-identity strong,.account-table td strong) {
   color: var(--dark-text) !important;
 }
+
+
+/* DOKANI-INSPIRED COMPACT OVERVIEW — dark staff theme only.
+   Remove legacy glass reflections, preserve photography and the sidebar catalog tile. */
+.admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab="overview"] .brutti-glass-overview .brutti-glass-panels.customer-insights-workbench > section.brutti-category-panel.atelier-categories::before,
+.admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab="overview"] .brutti-glass-overview .brutti-glass-panels.customer-insights-workbench > section.brutti-category-panel.atelier-categories::after,
+.admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab="overview"] .brutti-glass-overview .brutti-glass-panels.customer-insights-workbench > section.customer-insights-panel.is-compact::before,
+.admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab="overview"] .brutti-glass-overview .brutti-glass-panels.customer-insights-workbench > section.customer-insights-panel.is-compact::after {
+  content: none !important;
+  display: none !important;
+  background: none !important;
+}
+.admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab="overview"] .brutti-glass-overview .brutti-glass-panels.customer-insights-workbench > section.brutti-category-panel.atelier-categories,
+.admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab="overview"] .brutti-glass-overview .brutti-glass-panels.customer-insights-workbench > section.customer-insights-panel.is-compact {
+  background: #202425 !important;
+  background-image: none !important;
+  border: 1px solid #343a3c !important;
+  border-radius: 9px !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+.admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab="overview"] .brutti-glass-overview .brutti-glass-panels.customer-insights-workbench .brutti-category-row.atelier-category-row {
+  background: #252a2c !important;
+  border-color: #343a3c !important;
+  border-radius: 7px !important;
+  box-shadow: none !important;
+}
+.admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab="overview"] .brutti-glass-overview .brutti-glass-panels.customer-insights-workbench .brutti-category-row.atelier-category-row:hover {
+  background: #303638 !important;
+}
+.admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab="overview"] .brutti-glass-overview .brutti-glass-panels.customer-insights-workbench .brutti-category-count {background:#303638 !important;}
+.admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab="overview"] .brutti-glass-overview .brutti-glass-backdrop {display:none !important;}
+@media (min-width: 1100px) {
+  .admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab="overview"] > .admin-main > .admin-content > .catalog-command.brutti-editorial-hero {
+    height: auto !important;
+    min-height: 210px !important;
+    max-height: none !important;
+    background: #202425 !important;
+    border: 1px solid #343a3c !important;
+    border-radius: 10px !important;
+    box-shadow: none !important;
+  }
+  .admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab="overview"] > .admin-main > .admin-content > .catalog-command.brutti-editorial-hero .catalog-command-content {
+    padding: 24px 30px !important;
+    height: auto !important;
+    min-height: 0 !important;
+    gap: 0 !important;
+  }
+  .admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab="overview"] > .admin-main > .admin-content > .catalog-command.brutti-editorial-hero h1#catalog-overview-title {
+    font-size: clamp(28px, 2.3vw, 40px) !important;
+    line-height: 1.15 !important;
+    letter-spacing: -.035em !important;
+    margin: 9px 0 8px !important;
+  }
+  .admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab="overview"] > .admin-main > .admin-content > .catalog-command.brutti-editorial-hero .catalog-command-description {
+    font-size: 13px !important;
+    line-height: 1.5 !important;
+    margin: 0 !important;
+    max-width: 480px !important;
+  }
+  .admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab="overview"] > .admin-main > .admin-content > .catalog-command.brutti-editorial-hero .catalog-command-actions {margin-top: 14px !important; gap: 8px !important; flex-wrap: wrap !important;}
+  .admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab="overview"] > .admin-main > .admin-content > .catalog-command.brutti-editorial-hero .catalog-command-actions > button {
+    min-height: 36px !important;
+    height: auto !important;
+    padding: 8px 12px !important;
+    border-radius: 7px !important;
+    font-size: 12px !important;
+    box-shadow: none !important;
+  }
+  .admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab="overview"] > .admin-main > .admin-content > .catalog-command.brutti-editorial-hero .catalog-command-meta.catalog-command-meta-desktop {margin-top: 12px !important; padding-top: 0 !important;}
+  .admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab="overview"] > .admin-main > .admin-content > .catalog-command.brutti-editorial-hero .catalog-command-art {background:#202425 !important; min-height:0 !important;}
+  .admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab="overview"] > .admin-main > .admin-content > .catalog-command.brutti-editorial-hero .catalog-command-art::after {background:linear-gradient(90deg,#202425,rgba(32,36,37,.15) 35%,transparent 70%) !important;}
+  .admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab="overview"] > .admin-main > .admin-content > .catalog-command.brutti-editorial-hero .catalog-command-art > img {filter:none !important;}
+  .admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab="overview"] .brutti-glass-overview .brutti-glass-panels.customer-insights-workbench > section :is(.brutti-glass-panel-title h2,.customer-insights-heading h2) {font-size:20px !important;}
+}
