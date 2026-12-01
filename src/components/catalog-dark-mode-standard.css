@@ -769,3 +769,32 @@
   background:var(--dark-hover) !important;
   border-color:var(--dark-line) !important;
 }
+
+
+/* OVERVIEW HERO BUTTON PARITY — same appearance as Products and Album actions.
+   Dark mode only; preserve button dimensions, layout, actions and mobile wrapping. */
+.admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab="overview"] > .admin-main > .admin-content > .catalog-command.brutti-editorial-hero .catalog-command-actions > :is(.catalog-hero-primary,.catalog-hero-secondary,.catalog-hero-tertiary) {
+  border-radius:10px !important;
+}
+.admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab="overview"] > .admin-main > .admin-content > .catalog-command.brutti-editorial-hero .catalog-command-actions > .catalog-hero-primary {
+  background:linear-gradient(180deg,#46bc81,#288e5d) !important;
+  border:1px solid #66d99b !important;
+  color:#fff !important;
+  box-shadow:0 5px 14px rgba(0,0,0,.21),inset 0 1px 0 rgba(255,255,255,.21) !important;
+}
+.admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab="overview"] > .admin-main > .admin-content > .catalog-command.brutti-editorial-hero .catalog-command-actions > .catalog-hero-primary:hover:not(:disabled) {
+  background:linear-gradient(180deg,#5ad795,#2d9f69) !important;
+  border-color:#9befbc !important;
+  color:#fff !important;
+}
+.admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab="overview"] > .admin-main > .admin-content > .catalog-command.brutti-editorial-hero .catalog-command-actions > :is(.catalog-hero-secondary,.catalog-hero-tertiary) {
+  background:var(--dark-control) !important;
+  border:1px solid var(--dark-line) !important;
+  color:var(--dark-text) !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.075) !important;
+}
+.admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab="overview"] > .admin-main > .admin-content > .catalog-command.brutti-editorial-hero .catalog-command-actions > :is(.catalog-hero-secondary,.catalog-hero-tertiary):hover:not(:disabled) {
+  background:var(--dark-hover) !important;
+  border-color:var(--dark-line) !important;
+  color:var(--dark-text) !important;
+}
