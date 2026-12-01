@@ -667,3 +667,77 @@
   .admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab="overview"] > .admin-main > .admin-content > .catalog-command.brutti-editorial-hero :is(.catalog-hero-secondary,.catalog-hero-tertiary) {background:var(--dark-control) !important; border-color:var(--dark-line) !important; color:var(--dark-text) !important;}
   .admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab="overview"] > .admin-main > .admin-content > .catalog-command.brutti-editorial-hero :is(.catalog-hero-secondary,.catalog-hero-tertiary):hover {background:var(--dark-hover) !important;}
 }
+
+
+/* ACTIVITY DARK PARITY — use the same neutral surfaces as Account Permission.
+   Paint only: retain all layouts, filters, activity data and semantic badges. */
+.admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab="activity"] .account-center--activity {
+  --ah-ink:var(--dark-text);
+  --ah-muted:var(--dark-muted);
+  --ah-line:var(--dark-line);
+  --ah-panel:var(--dark-panel);
+  --ah-tile:var(--dark-control);
+  --ah-avatar:#2d4136;
+  --ah-accent:var(--dark-accent);
+}
+.admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab="activity"] .account-center--activity .account-heading,
+.admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab="activity"] .account-center--activity .account-activity-panel,
+.admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab="activity"] .account-center--activity .account-activity-toolbar,
+.admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab="activity"] .account-center--activity .account-activity-empty-state {
+  background:var(--dark-panel) !important;
+  background-image:none !important;
+  border-color:var(--dark-line) !important;
+  color:var(--dark-text) !important;
+}
+.admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab="activity"] .account-center--activity .account-heading,
+.admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab="activity"] .account-center--activity .account-activity-panel {
+  box-shadow:var(--brutti-dark-elevation) !important;
+}
+.admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab="activity"] .account-center--activity .account-heading .eyebrow {color:var(--dark-accent) !important;}
+.admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab="activity"] .account-center--activity .account-heading h1 {color:var(--dark-text) !important;}
+.admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab="activity"] .account-center--activity :is(.account-heading p,.account-activity-empty-state p) {color:var(--dark-muted) !important;}
+.admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab="activity"] .account-center--activity .account-heading-actions>.button.secondary,
+.admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab="activity"] .account-center--activity :is(.account-activity-period,.account-activity-filters),
+.admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab="activity"] .account-center--activity .account-activity-controls :is(button.activity-type-trigger,button.activity-staff-trigger) {
+  background:var(--dark-control) !important;
+  background-image:none !important;
+  border-color:var(--dark-line) !important;
+  color:var(--dark-text) !important;
+  box-shadow:none !important;
+}
+.admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab="activity"] .account-center--activity .account-heading-actions>.button.secondary:hover:not(:disabled),
+.admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab="activity"] .account-center--activity .account-activity-controls :is(button.activity-type-trigger,button.activity-staff-trigger):hover {
+  background:var(--dark-hover) !important;
+}
+.admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab="activity"] .account-center--activity :is(.account-activity-filter,.account-activity-period-button) {color:var(--dark-muted) !important;}
+.admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab="activity"] .account-center--activity :is(.account-activity-filter.is-active,.account-activity-period-button.is-active) {
+  background:var(--dark-hover) !important;
+  border-color:var(--dark-line) !important;
+  color:var(--dark-text) !important;
+  box-shadow:none !important;
+}
+.admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab="activity"] .account-center--activity :is(.account-activity-filter,.account-activity-period-button):hover:not(.is-active):not(:disabled) {
+  background:var(--dark-hover) !important;
+  color:var(--dark-text) !important;
+}
+.admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab="activity"] .account-center--activity :is(.activity-type-dropdown,.activity-staff-dropdown) {
+  --activity-menu-bg:var(--dark-panel);
+  --activity-menu-ink:var(--dark-text);
+  --activity-menu-muted:var(--dark-muted);
+  --activity-menu-border:var(--dark-line);
+  --activity-menu-hover:var(--dark-hover);
+  --activity-menu-selected:var(--dark-control);
+}
+.admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab="activity"] .account-center--activity :is(.activity-type-menu,.activity-staff-menu) {
+  background:var(--dark-panel) !important;
+  border-color:var(--dark-line) !important;
+  color:var(--dark-text) !important;
+}
+.admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab="activity"] .account-center--activity .account-event {background:transparent !important;border-bottom-color:var(--dark-line) !important;box-shadow:none !important;}
+.admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab="activity"] .account-center--activity .account-event:is(:hover,:focus-within) {background:var(--dark-hover) !important;border-bottom-color:var(--dark-line) !important;box-shadow:none !important;}
+.admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab="activity"] .account-center--activity :is(.account-activity-toolbar-icon,.account-activity-count,.account-activity-empty-icon) {
+  background:#2d4136 !important;
+  color:#c4e4d0 !important;
+  border-color:transparent !important;
+  box-shadow:none !important;
+}
