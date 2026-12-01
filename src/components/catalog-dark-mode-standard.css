@@ -741,3 +741,31 @@
   border-color:transparent !important;
   box-shadow:none !important;
 }
+
+
+/* PRODUCT HERO BUTTON PARITY — match Album Add photos / Add category styling.
+   Keep existing button widths, height, placement, handlers and mobile layout. */
+.admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab="products"] .catalog-product-hero-actions > .catalog-products-add-button,
+.admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab="products"] .catalog-product-hero-actions > .catalog-products-bulk-import-button {
+  border-radius:10px !important;
+}
+.admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab="products"] .catalog-product-hero-actions > .catalog-products-add-button {
+  background:linear-gradient(180deg,#46bc81,#288e5d) !important;
+  border:1px solid #66d99b !important;
+  color:#fff !important;
+  box-shadow:0 5px 14px rgba(0,0,0,.21),inset 0 1px 0 rgba(255,255,255,.21) !important;
+}
+.admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab="products"] .catalog-product-hero-actions > .catalog-products-add-button:hover:not(:disabled) {
+  background:linear-gradient(180deg,#5ad795,#2d9f69) !important;
+  border-color:#9befbc !important;
+}
+.admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab="products"] .catalog-product-hero-actions > .catalog-products-bulk-import-button {
+  background:var(--dark-control) !important;
+  border:1px solid var(--dark-line) !important;
+  color:var(--dark-text) !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.075) !important;
+}
+.admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab="products"] .catalog-product-hero-actions > .catalog-products-bulk-import-button:hover:not(:disabled) {
+  background:var(--dark-hover) !important;
+  border-color:var(--dark-line) !important;
+}
