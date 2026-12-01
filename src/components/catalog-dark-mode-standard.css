@@ -773,3 +773,31 @@
   border-color:var(--dark-line) !important;
   color:var(--dark-text) !important;
 }
+
+
+/* ACCOUNT MENU DARK CONTRAST — text and icon colors only; preserve menu layout. */
+.admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab] .topbar .catalog-header-popover.catalog-account-menu .catalog-account-menu-heading {
+  border-bottom-color:var(--dark-line) !important;
+}
+.admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab] .topbar .catalog-header-popover.catalog-account-menu .catalog-account-menu-heading strong {
+  color:var(--dark-text) !important;
+}
+.admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab] .topbar .catalog-header-popover.catalog-account-menu .catalog-account-menu-heading small {
+  color:var(--dark-muted) !important;
+}
+.admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab] .topbar .catalog-header-popover.catalog-account-menu > button[role="menuitem"] {
+  color:var(--dark-text) !important;
+  -webkit-text-fill-color:currentColor !important;
+}
+.admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab] .topbar .catalog-header-popover.catalog-account-menu > button[role="menuitem"] svg {
+  color:var(--dark-text) !important;
+  stroke:currentColor !important;
+}
+.admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab] .topbar .catalog-header-popover.catalog-account-menu > button[role="menuitem"]:is(:hover,:focus-visible) {
+  background:var(--dark-hover) !important;
+  color:var(--dark-text) !important;
+}
+.admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab] .topbar .catalog-header-popover.catalog-account-menu > button[role="menuitem"]:focus-visible {
+  outline:2px solid var(--dark-accent) !important;
+  outline-offset:-2px;
+}
