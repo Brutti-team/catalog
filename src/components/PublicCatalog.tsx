@@ -151,6 +151,7 @@ export default function PublicCatalog({
 }: Props) {
   const [routeProductId, setProductId] = useState(currentProductId);
   const productId = previewProduct ? previewProduct.id : routeProductId;
+  const [activeNav, setActiveNav] = useState<"collection" | "categories" | "best-sellers">("collection");
   const publicPageRef = useRef<HTMLDivElement>(null);
   // Animate the hero only when entering the homepage; scrolling never triggers motion.
   useEffect(() => {
@@ -309,7 +310,9 @@ export default function PublicCatalog({
       return;
     }
     const changeRoute = () => {
-      setProductId(currentProductId());
+      const nextProductId = currentProductId();
+      setProductId(nextProductId);
+      if (nextProductId !== null) setActiveNav("collection");
       setImageIndex(0);
       setPhotoZoomOpen(false);
       setViewMode("photos");
@@ -405,6 +408,7 @@ export default function PublicCatalog({
   const canExpandCollection = !bestOnly && filtered.length > collectionLimit;
   const visibleProducts = bestOnly || collectionExpanded ? filtered : filtered.slice(0, collectionLimit);
   const browseCollection = () => {
+    setActiveNav("collection");
     setMobileMenu(false);
     if (productId !== null) {
       navigateApp("/catalog");
@@ -427,6 +431,7 @@ export default function PublicCatalog({
     browseCollection();
   };
   const browseShowroom = () => {
+    setActiveNav("categories");
     setMobileMenu(false);
     if (productId !== null) {
       navigateApp("/catalog");
@@ -439,6 +444,7 @@ export default function PublicCatalog({
     }
   };
   const browseBestSellers = () => {
+    setActiveNav("best-sellers");
     setMobileMenu(false);
     if (productId !== null) {
       navigateApp("/catalog");
@@ -502,7 +508,7 @@ export default function PublicCatalog({
       <header className="pub-header">
         <a
           href={previewProduct ? undefined : routeHref("/catalog")}
-          onClick={previewProduct ? (event) => event.preventDefault() : undefined}
+          onClick={previewProduct ? (event) => event.preventDefault() : () => setActiveNav("collection")}
           className="pub-wordmark"
           aria-label="Brutti catalog home"
         >
@@ -513,13 +519,13 @@ export default function PublicCatalog({
           className={mobileMenu ? "pub-nav pub-nav-open" : "pub-nav"}
           aria-label="Main navigation"
         >
-          <button className="pub-nav-active" onClick={() => { resetFilters(); browseCollection(); }}>
+          <button className={productId === null && activeNav === "collection" ? "pub-nav-active" : undefined} onClick={() => { resetFilters(); browseCollection(); }}>
             Collection
           </button>
-          <button onClick={browseShowroom}>
+          <button className={productId === null && activeNav === "categories" ? "pub-nav-active" : undefined} onClick={browseShowroom}>
             Categories
           </button>
-          <button onClick={browseBestSellers}>
+          <button className={productId === null && activeNav === "best-sellers" ? "pub-nav-active" : undefined} onClick={browseBestSellers}>
             Best sellers
           </button>
           <button type="button" className="pub-nav-download" aria-haspopup="dialog"
