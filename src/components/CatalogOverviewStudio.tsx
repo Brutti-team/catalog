@@ -188,7 +188,9 @@ export default function CatalogOverviewStudio({
       </Modal>}
       <div className="brutti-glass-panels atelier-workbench customer-insights-workbench">
         <CustomerInsights products={products} categories={categories}
-          loading={loading} enabled={enabled} onOpenCategory={onOpenCategory} compact />
+          loading={loading} enabled={enabled} onOpenCategory={onOpenCategory} compact
+          favouriteTotal={favouriteError ? null : favourites?.total ?? null}
+          onOpenFavourites={() => setFavouriteOpen(true)} />
         <section className="brutti-category-panel atelier-categories" aria-labelledby="brutti-category-title">
           <div className="brutti-glass-panel-heading">
             <div className="brutti-glass-panel-title">
