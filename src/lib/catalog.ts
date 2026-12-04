@@ -696,6 +696,32 @@ export async function uploadImage(file: File): Promise<ProductImage> {
   };
 }
 
+// Analytics-only marker: never used to grant access or store authentication data.
+// Both custom catalog hosts share the same parent domain, but not Supabase storage.
+const internalAnalyticsCookie = "brutti_catalog_internal";
+const internalAnalyticsMaxAge = 30 * 24 * 60 * 60;
+let verifiedInternalBrowser = false;
+
+function rememberInternalAnalyticsBrowser(): void {
+  verifiedInternalBrowser = true;
+  if (typeof window === "undefined" || typeof document === "undefined") return;
+  if (!["admincatalog.brutti.my", "catalog.brutti.my"].includes(window.location.hostname)) return;
+  try {
+    // Retain after sign-out so staff testing the public catalog stays excluded.
+    document.cookie = internalAnalyticsCookie + "=1; Domain=brutti.my; Path=/; Max-Age=" +
+      internalAnalyticsMaxAge + "; Secure; SameSite=Lax";
+  } catch { /* Cookie restrictions must not affect staff login. */ }
+}
+
+export function isInternalCatalogAnalyticsBrowser(): boolean {
+  if (verifiedInternalBrowser) return true;
+  if (typeof window === "undefined" || typeof document === "undefined") return false;
+  if (!["admincatalog.brutti.my", "catalog.brutti.my"].includes(window.location.hostname)) return false;
+  try {
+    return document.cookie.split(";").some(cookie => cookie.trim() === internalAnalyticsCookie + "=1");
+  } catch { return false; }
+}
+
 export async function getAuthState(): Promise<{
   authenticated: boolean;
   isAdmin: boolean;
@@ -717,6 +743,7 @@ export async function getAuthState(): Promise<{
     .eq("user_id", user.id)
     .maybeSingle(), "verify admin access");
   if (adminError) throw backendError(adminError.message, "verify admin access");
+  if (data) rememberInternalAnalyticsBrowser();
   return { authenticated: true, isAdmin: Boolean(data), email: user.email };
 }
 
