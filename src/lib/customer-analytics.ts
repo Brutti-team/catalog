@@ -1,4 +1,4 @@
-import { catalogClient } from "./catalog";
+import { catalogClient, isInternalCatalogAnalyticsBrowser } from "./catalog";
 
 export type CatalogEventKind = "catalog_open" | "product_view" | "product_click";
 export type InsightPeriod = 7 | 30 | 90;
@@ -128,7 +128,7 @@ function activeSessionId(): string {
 /** Best-effort anonymous collection; no customer profile, email, IP, or user-agent fields.
  * Counts are per browser tab/session, NOT identifiable or guaranteed unique people. */
 export function recordCatalogEvent(kind: CatalogEventKind, productId: string | null = null): void {
-  if (typeof window === "undefined") return;
+  if (typeof window === "undefined" || isInternalCatalogAnalyticsBrowser()) return;
   const now = Date.now();
   const key = kind + ":" + (productId ?? "catalog");
   // React StrictMode and fast repeated clicks do not inflate event counts.
