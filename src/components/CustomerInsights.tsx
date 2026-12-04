@@ -2,7 +2,7 @@ import { observeOverviewOnce } from "./overview-visibility";
 import OverviewCount from "./OverviewCount";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import {
-  ChartNoAxesCombined, CalendarDays, Check, ChevronDown, Eye, Layers3, MousePointerClick,
+  ChartNoAxesCombined, CalendarDays, Check, ChevronDown, Eye, Heart, Layers3, MousePointerClick,
   RefreshCw, UsersRound, Zap
 } from "lucide-react";
 import SafeImage from "./SafeImage";
@@ -18,6 +18,8 @@ type Props = {
   enabled: boolean;
   onOpenCategory: (id: string) => void;
   compact?: boolean;
+  favouriteTotal?: number | null;
+  onOpenFavourites?: () => void;
 };
 
 const nfmt = new Intl.NumberFormat("en-MY");
@@ -80,7 +82,7 @@ function InsightPeriodPicker({ value, onChange }: { value: InsightPeriod; onChan
   </div>;
 }
 
-type InsightDrilldown = { kind: "trend"; start?: string; end?: string } | { kind: "top" | "ratio" | "average" };
+type InsightDrilldown = { kind: "trend"; start?: string; end?: string } | { kind: "top" | "ratio" };
 
 function CustomerInterestChart({ data, days, onOpen }: { data: CustomerInsightData; days: InsightPeriod; onOpen: (detail: InsightDrilldown) => void }) {
   const id = useId().replace(/:/g, "");
@@ -156,7 +158,7 @@ function CustomerInterestChart({ data, days, onOpen }: { data: CustomerInsightDa
   );
 }
 
-export default function CustomerInsights({ products, categories, loading: productsLoading, enabled, onOpenCategory, compact: compactLayout = false }: Props) {
+export default function CustomerInsights({ products, categories, loading: productsLoading, enabled, onOpenCategory, compact: compactLayout = false, favouriteTotal = null, onOpenFavourites }: Props) {
   const [days, setDays] = useState<InsightPeriod>(30);
   const [data, setData] = useState<CustomerInsightData | null>(null);
   const [busy, setBusy] = useState(true);
@@ -221,7 +223,6 @@ export default function CustomerInsights({ products, categories, loading: produc
   const categoryRows = data?.categories ?? [];
   const categoryMax = Math.max(1, ...categoryRows.map(row => row.views));
   const clickRate = data?.totalViews ? (data.productClicks / data.totalViews * 100).toFixed(1) + "%" : "—";
-  const viewsPerSession = data?.visitorSessions ? (data.totalViews / data.visitorSessions).toFixed(1) : "—";
   const totals = [
     { key: "views" as const, name: "Total product views", value: data?.totalViews, Icon: Eye },
     { key: "sessions" as const, name: "Visitor sessions", value: data?.visitorSessions, Icon: UsersRound },
@@ -297,9 +298,9 @@ export default function CustomerInsights({ products, categories, loading: produc
               <span className="customer-insights-footer-icon"><Zap size={20} aria-hidden="true" /></span>
               <div><small>Click-to-view ratio</small><strong>{busy ? "—" : clickRate}</strong><span>Product card clicks ÷ detail views</span></div>
             </div>
-            <div className="customer-insights-footer-metric customer-insights-summary-action" role="button" tabIndex={busy || !data ? -1 : 0} aria-disabled={busy || !data} title="View views per session details" onClick={() => openDrilldown({kind:"average"})} onKeyDown={event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); openDrilldown({kind:"average"}); } }}>
-              <span className="customer-insights-footer-icon"><UsersRound size={20} aria-hidden="true" /></span>
-              <div><small>Views per session</small><strong>{busy ? "—" : viewsPerSession}</strong><span>Sessions are not unique people</span></div>
+            <div className="customer-insights-footer-metric customer-insights-summary-action" role="button" tabIndex={onOpenFavourites ? 0 : -1} aria-disabled={!onOpenFavourites} title="View current public catalog favourites (all time)" onClick={() => onOpenFavourites?.()} onKeyDown={event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onOpenFavourites?.(); } }}>
+              <span className="customer-insights-footer-icon"><Heart size={20} aria-hidden="true" /></span>
+              <div><small>Total favourites</small><strong>{favouriteTotal === null ? "—" : compact(favouriteTotal)}</strong><span>Current public catalog saves · all time</span></div>
             </div>
           </footer>
           <p className="customer-insights-privacy">
@@ -311,7 +312,7 @@ export default function CustomerInsights({ products, categories, loading: produc
         </>
       )}
       {drilldown && data && <Modal
-        title={drilldown.kind === "trend" ? "Product interest" : drilldown.kind === "top" ? "Top product" : drilldown.kind === "ratio" ? "Click-to-view ratio" : "Views per session"}
+        title={drilldown.kind === "trend" ? "Product interest" : drilldown.kind === "top" ? "Top product" : "Click-to-view ratio"}
         eyebrow="PRODUCT VIEW ANALYTICS"
         description={drilldown.kind === "trend" && drilldown.start && drilldown.end ? fdate(drilldown.start) + " – " + fdate(drilldown.end) + " · Malaysia time" : "Last " + days + " days · Malaysia time"}
         className={`customer-session-dialog customer-metric-dialog customer-insights-glass-dialog is-${drilldown.kind}`} onClose={() => setDrilldown(null)}>
@@ -342,11 +343,11 @@ export default function CustomerInsights({ products, categories, loading: produc
             </div>
           </> : <>
             <section className="insight-glass-hero">
-              <span className="insight-glass-icon">{drilldown.kind === "ratio" ? <Zap size={21} aria-hidden="true"/> : <UsersRound size={21} aria-hidden="true"/>}</span>
-              <div className="insight-glass-copy"><small>{drilldown.kind === "ratio" ? "Click-to-view ratio" : "Average views per session"}</small><strong>{drilldown.kind === "ratio" ? clickRate : viewsPerSession}</strong><p>{drilldown.kind === "ratio" ? "Clicks ÷ views × 100" : "Views ÷ sessions"}</p></div>
+              <span className="insight-glass-icon">{<Zap size={21} aria-hidden="true"/>}</span>
+              <div className="insight-glass-copy"><small>Click-to-view ratio</small><strong>{clickRate}</strong><p>Clicks ÷ views × 100</p></div>
             </section>
-            <div className="insight-glass-stat-grid">{(drilldown.kind === "ratio" ? [{label:"Product clicks",value:data.productClicks,Icon:MousePointerClick,tone:"peach"},{label:"Product views",value:data.totalViews,Icon:Eye,tone:"blue"}] : [{label:"Product views",value:data.totalViews,Icon:Eye,tone:"blue"},{label:"Visitor sessions",value:data.visitorSessions,Icon:UsersRound,tone:"lavender"}]).map(row => <div className="insight-glass-stat" key={row.label}><span className={"insight-glass-stat-icon is-"+row.tone}><row.Icon size={17} aria-hidden="true"/></span><div><small>{row.label}</small><strong>{compact(row.value)}</strong></div></div>)}</div>
-            <p className="insight-glass-note">{drilldown.kind === "ratio" ? "This is a ratio of card clicks to detail views, not a conversion rate. Unavailable when there are no views." : "Sessions are anonymous browser sessions, not unique people."}</p>
+            <div className="insight-glass-stat-grid">{([{label:"Product clicks",value:data.productClicks,Icon:MousePointerClick,tone:"peach"},{label:"Product views",value:data.totalViews,Icon:Eye,tone:"blue"}]).map(row => <div className="insight-glass-stat" key={row.label}><span className={"insight-glass-stat-icon is-"+row.tone}><row.Icon size={17} aria-hidden="true"/></span><div><small>{row.label}</small><strong>{compact(row.value)}</strong></div></div>)}</div>
+            <p className="insight-glass-note">This is a ratio of card clicks to detail views, not a conversion rate. Unavailable when there are no views.</p>
           </>}
         </div>
       </Modal>}
