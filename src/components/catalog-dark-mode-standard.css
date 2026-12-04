@@ -863,3 +863,18 @@
 .admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab="album"] .brutti-album .brutti-album__toolbar .brutti-album__search:focus-within {
   border-color:var(--dark-accent) !important;
 }
+
+/* Admin access role chips: preserve readable contrast in the dark directory.
+   Active and pending read-only roles only; permissions and light mode are unchanged. */
+.admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab="users"] .account-center.account-center--users .ap-directory [data-role="admin"] :is(.catalog-access-role-readonly,.catalog-pending-staff-role) {
+  background: #263b30 !important;
+  background-image: none !important;
+  color: #c5efd6 !important;
+  border: 1px solid #496c58 !important;
+  opacity: 1 !important;
+  box-shadow: none !important;
+}
+.admin-app.brutti-staff-redesign.catalog-os-layout[data-theme="dark"][data-active-tab="users"] .account-center.account-center--users .ap-directory [data-role="admin"] :is(.catalog-access-role-readonly,.catalog-pending-staff-role) > svg {
+  color: inherit !important;
+  opacity: 1 !important;
+}
