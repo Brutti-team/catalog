@@ -81,6 +81,7 @@ async function backend(page: Page, options: FixtureOptions = {}) {
     }
     if (url.pathname.endsWith('/catalog_admins')) return json(signedOut ? null : { user_id: fixtureUser.id });
     if (url.pathname.endsWith('/categories')) return json(bruttiCategories);
+    if (url.pathname.endsWith('/catalog_media_assets')) return json([]);
     if (url.pathname.endsWith('/products')) {
       if (request.method() === 'POST') {
         expect(request.headers().prefer).not.toContain('resolution=merge-duplicates');
@@ -937,7 +938,7 @@ test('dark theme covers table, navigation, product and category forms, and accou
   await page.getByRole('button', { name: `Edit ${fixtureProduct.name}`, exact: true }).click();
   const editor = page.getByRole('dialog', { name: 'Edit product', exact: true });
   await expect(editor).toBeVisible();
-  await expectReadable(page, ['.catalog-editor-header-title strong', '#product-editor-basics label', '#product-editor-basics input', '#product-editor-basics textarea', '#product-editor-photos h3', '#product-editor-specs h3'], true);
+  await expectReadable(page, ['.catalog-editor-header-title strong', '#product-editor-basics label', '#product-editor-basics input', '#product-editor-basics textarea', '#brutti-media-section h3', '#product-editor-specs h3'], true);
   const save = await colors(editor.getByRole('button', { name: 'Save product', exact: true }));
   expect(save.contrast, `Save product: ${JSON.stringify(save)}`).toBeGreaterThanOrEqual(4.5);
   await editor.getByRole('button', { name: 'Close product editor', exact: true }).click();
@@ -945,7 +946,7 @@ test('dark theme covers table, navigation, product and category forms, and accou
   await expectReadable(page, ['.category-title-link', '.category-card-body p', '.category-count'], true);
   await page.getByRole('button', { name: `Edit ${bruttiCategories[0].name} category`, exact: true }).click();
   await expect(page.getByRole('dialog', { name: 'Edit category', exact: true })).toBeVisible();
-  await expectReadable(page, ['.modal-heading h2', '.category-form label', '.category-form input', '.category-form textarea'], true);
+  await expectReadable(page, ['.modal-heading h2', '.category-form label', '.category-form input', '.category-cover-picker-heading strong'], true);
   await page.getByRole('button', { name: 'Close dialog', exact: true }).click();
   await openAccountAction(page, 'My profile');
   await expect(page.getByLabel('Display name', { exact: true })).toBeVisible();
