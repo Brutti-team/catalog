@@ -90,6 +90,7 @@ async function model(quality: CutoutQuality): Promise<ModelState> {
       quality === "detail"
         ? "Detailed AI model could not load. Try Fast model on a lower-memory device; check browser Network / Console for model downloads."
         : error instanceof Error ? error.message : "Fast AI model could not load.",
+      { cause: error },
     );
   }
 }
