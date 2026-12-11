@@ -679,22 +679,37 @@ test('premium Products Workbench shows live metadata and clean status controls',
   await expect(panel.locator('.catalog-products-filter-summary')).toContainText('1 matching product');
 });
 
-test('Products exposes Bulk import photos above the filters and opens the ZIP picker', async ({ page }) => {
+test('Products exposes Bulk import files, previews duplicates and retains the original ZIP picker', async ({ page }) => {
   await backend(page);
-  await openAdmin(page);
+  await page.goto('/#/admin');
+  await expect(page.locator('.profile-copy strong')).toHaveText(/.+/);
   const nav = page.getByRole('navigation', { name: 'Admin navigation' });
   await nav.getByRole('button', { name: /Products/ }).click();
-  const panel = page.locator('.table-panel');
-  const upload = panel.getByRole('button', { name: 'Bulk import photos', exact: true });
+  const upload = page.getByRole('button', { name: 'Bulk import files', exact: true });
   await expect(upload).toBeVisible();
   await expect(upload).toBeEnabled();
-  await expect(panel.getByRole('heading', { name: /All products/ })).toBeVisible();
   await upload.click();
-  const dialog = page.getByRole('dialog', { name: 'Attach original catalogue photos' });
+  const dialog = page.getByRole('dialog', { name: 'Bulk import files' });
   await expect(dialog).toBeVisible();
-  await expect(dialog.locator('input[type="file"]')).toHaveAttribute('accept', /zip/);
-  await dialog.getByRole('button', { name: 'Close', exact: true }).click();
-  await expect(dialog).toHaveCount(0);
+  const input = dialog.locator('input[type="file"]');
+  await expect(input).toHaveAttribute('accept', /json/);
+  await input.setInputFiles({
+    name: 'products.json', mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify([
+      { name: fixtureProduct.name, sku: fixtureProduct.sku, categoryId: fixtureProduct.category_id },
+      { name: 'New fixture chair', sku: 'BULK-NEW-01', categoryId: fixtureProduct.category_id },
+    ])),
+  });
+  await dialog.getByRole('button', { name: 'Review files', exact: true }).click();
+  await expect(dialog.getByText(/Duplicate detected:/)).toContainText(fixtureProduct.sku);
+  await expect(dialog.getByText('1 ready · 1 duplicates · 0 invalid or failed')).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'Import 1 drafts', exact: true })).toBeEnabled();
+  await dialog.getByRole('button', { name: 'Original Brutti photo ZIP importer' }).click();
+  const zip = page.getByRole('dialog', { name: 'Attach original catalogue photos' });
+  await expect(zip).toBeVisible();
+  await expect(zip.locator('input[type="file"]')).toHaveAttribute('accept', /zip/);
+  await zip.getByRole('button', { name: 'Close', exact: true }).click();
+  await expect(zip).toHaveCount(0);
 });
 
 test('header provides my profile and a dark-mode toggle', async ({ page }) => {
