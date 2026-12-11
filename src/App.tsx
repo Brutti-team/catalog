@@ -26,7 +26,6 @@ import {
   Copy,
   Archive,
   Trash2,
-  ChevronRight,
   ArrowRight,
   ArrowLeft,
   Menu,
