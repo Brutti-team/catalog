@@ -108,8 +108,9 @@ async function openAdmin(page: Page) {
   await expect(page.locator('.profile-copy strong')).toHaveText(/.+/);
   // Recent-product teaser was removed from the approved Overview. Verify live
   // inventory data through the current glass KPI instead.
-  await expect(page.getByRole('button', { name: 'View all products' })).toBeVisible();
-  await expect(page.locator('.overview-stats .overview-stat').first().locator(':scope > strong')).toHaveText('1');
+  await expect(page.getByRole('heading', { name: 'Catalog overview', exact: true })).toBeVisible();
+  const totals = page.locator('.catalog-command-meta:visible').first();
+  await expect(totals.locator('strong').first().locator('span:not([aria-hidden])')).toHaveText('1');
   await page.evaluate(() => document.fonts.ready);
 }
 
@@ -369,8 +370,9 @@ test('Overview auto sync and read-only draft checks remain actionable', async ({
   await expect(sync).toContainText('Auto-sync enabled');
   // Recent-product teaser was removed from the approved Overview. Verify live
   // inventory data through the current glass KPI instead.
-  await expect(page.getByRole('button', { name: 'View all products' })).toBeVisible();
-  await expect(page.locator('.overview-stats .overview-stat').first().locator(':scope > strong')).toHaveText('1');
+  await expect(page.getByRole('heading', { name: 'Catalog overview', exact: true })).toBeVisible();
+  const totals = page.locator('.catalog-command-meta:visible').first();
+  await expect(totals.locator('strong').first().locator('span:not([aria-hidden])')).toHaveText('1');
   const checks = page.locator('.atelier-checklist');
   await expect(checks).toContainText('Details to verify');
   await expect(checks).toContainText('Dimensions not confirmed');
