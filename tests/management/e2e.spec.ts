@@ -192,21 +192,21 @@ test('Draft with unknown sizes persists; edit, upload, publish, public filters a
   expect(db.records()[0]).toMatchObject({ name: 'Browser regression item edited', status: 'published' });
   expect(db.uploads()).toBe(1);
   await page.goto('/#/catalog');
-  await expect(page.locator('.pub-product-card')).toHaveCount(1);
-  await page.getByPlaceholder('Search kiosks, counters, materials…').fill('no-match');
-  await expect(page.locator('.pub-product-card')).toHaveCount(0);
-  await page.getByPlaceholder('Search kiosks, counters, materials…').fill('');
+  await expect(page.locator('.pub-catalog-tile')).toHaveCount(1);
+  await page.getByPlaceholder('Search projects, products or materials').fill('no-match');
+  await expect(page.locator('.pub-catalog-tile')).toHaveCount(0);
+  await page.getByPlaceholder('Search projects, products or materials').fill('');
   await page.locator('.pub-category-filters').getByRole('button', { name: 'Rentals', exact: true }).click();
-  await expect(page.locator('.pub-product-card')).toHaveCount(0);
+  await expect(page.locator('.pub-catalog-tile')).toHaveCount(0);
   await page.locator('.pub-category-filters').getByRole('button', { name: 'Racks & Shelves', exact: true }).click();
-  await expect(page.locator('.pub-product-card')).toHaveCount(1);
+  await expect(page.locator('.pub-catalog-tile')).toHaveCount(1);
   await page.goto('/#/admin');
   await page.getByRole('navigation', { name: 'Admin navigation' }).getByRole('button', { name: /Products/ }).click();
   await page.getByRole('button', { name: 'More actions for Browser regression item edited' }).click();
   await page.getByRole('button', { name: 'Archive', exact: true }).click();
   await expect.poll(() => db.records()[0].status).toBe('archived');
   await page.goto('/#/catalog');
-  await expect(page.locator('.pub-product-card')).toHaveCount(0);
+  await expect(page.locator('.pub-catalog-tile')).toHaveCount(0);
 });
 
 test('pending uploads preserve staff removals and alt-text edits and reject overlapping batches', async ({ page }) => {
@@ -246,12 +246,12 @@ test('visible catalog picks up remote publishing and preserves starting-price se
     created_at: new Date().toISOString(), updated_at: new Date().toISOString(), images: [{ id: 'price-test-photo', alt: 'Test-only image', url: `${endpoint}/storage/v1/object/public/product-images/test.png` }] };
   const db = await backend(page, [row]);
   await page.goto('/#/catalog');
-  await expect(page.locator('.pub-product-card')).toHaveCount(0);
+  await expect(page.locator('.pub-catalog-tile')).toHaveCount(0);
   db.records()[0].status = 'published';
   await page.clock.fastForward(30_000);
-  await expect(page.locator('.pub-product-card')).toHaveCount(1);
-  await expect(page.locator('.pub-product-card')).toContainText(/Starting from RM\s?1,234.56/);
-  await page.locator('.pub-product-card').click();
+  await expect(page.locator('.pub-catalog-tile')).toHaveCount(1);
+  await expect(page.locator('.pub-catalog-tile')).toContainText(/Starting from RM\s?1,234.56/);
+  await page.locator('.pub-catalog-tile__preview').click();
   await expect(page.locator('.pub-detail-price')).toContainText(/Starting from RM\s?1,234.56/);
   db.records()[0].status = 'archived';
   await page.clock.fastForward(30_000);
@@ -281,7 +281,7 @@ test('staff display order persists and curated public sorting keeps featured pro
   await page.getByLabel('Sort products').selectOption('display-order');
   await expect(page.locator('tbody tr').first()).toContainText('Higher order');
   await page.goto('/#/catalog');
-  await expect(page.locator('.pub-product-card h3')).toHaveText(['Featured high order', 'Higher order', 'Lower order']);
+  await expect(page.locator('.pub-catalog-tile__title')).toHaveText(['Featured high order', 'Higher order', 'Lower order']);
 });
 
 test('removing a shared photo waits for its final product reference before Storage API cleanup', async ({ page }) => {
@@ -395,17 +395,17 @@ test('real websocket table notifications reload server records and never merge d
   });
   await page.goto('/#/catalog');
   await expect.poll(() => Boolean(emit)).toBe(true);
-  await expect(page.locator('.pub-product-card')).toHaveCount(0);
+  await expect(page.locator('.pub-catalog-tile')).toHaveCount(0);
   const reads = db.reads();
   db.records()[0].status = 'published'; emit!('products');
-  await expect(page.locator('.pub-product-card')).toHaveCount(1);
+  await expect(page.locator('.pub-catalog-tile')).toHaveCount(1);
   expect(db.reads()).toBeGreaterThan(reads);
-  await expect(page.locator('.pub-product-card')).toContainText('Realtime browser fixture');
+  await expect(page.locator('.pub-catalog-tile')).toContainText('Realtime browser fixture');
   await expect(page.getByText('Never render payload')).toHaveCount(0);
   db.categories()[0].name = 'Realtime category update'; emit!('categories');
   await expect(page.locator('.pub-category-filters').getByRole('button', { name: 'Realtime category update', exact: true })).toBeVisible();
   db.records()[0].status = 'archived'; emit!('products', 'DELETE');
-  await expect(page.locator('.pub-product-card')).toHaveCount(0);
+  await expect(page.locator('.pub-catalog-tile')).toHaveCount(0);
 });
 
 for (const viewport of [{ width: 1440, height: 1000 }, { width: 390, height: 844 }, { width: 320, height: 740 }, { width: 844, height: 390 }]) {
