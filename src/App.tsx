@@ -92,7 +92,7 @@ import { useAdminTheme } from "./lib/admin-theme";
 const ProductEditor = lazy(() => import("./components/ProductEditor"));
 const PublicCatalog = lazy(() => import("./components/PublicCatalog"));
 const AccountCenter = lazy(() => import("./components/AccountCenter"));
-const CataloguePhotoImport = lazy(() => import("./components/CataloguePhotoImport"));
+const BulkFileImport = lazy(() => import("./components/BulkFileImport"));
 const AlbumLibrary = lazy(() => import("./components/AlbumLibrary"));
 const deferredModuleFallback = <div role="status" aria-live="polite" style={{ padding: "24px", textAlign: "center", color: "inherit" }}>Loading…</div>;
 
@@ -1119,10 +1119,10 @@ export default function App() {
                     <Plus size={17} aria-hidden="true" /> Add product
                   </button>
                   <button type="button" className="catalog-products-bulk-import-button"
-                    aria-label="Bulk import photos"
+                    aria-label="Bulk import files"
                     disabled={loading || busy}
                     onClick={() => setPhotoImportOpen(true)}>
-                    <Images size={17} aria-hidden="true" /> Bulk import photos
+                    <Images size={17} aria-hidden="true" /> Bulk import files
                   </button>
                 </div>
               </div>
@@ -1703,8 +1703,9 @@ export default function App() {
         disabled={loading || publishedCount === 0} openRef={staffPdfRef} hideTrigger staffPreview />
       {photoImportOpen && (
         <Suspense fallback={deferredModuleFallback}>
-        <CataloguePhotoImport
+        <BulkFileImport
           onClose={() => setPhotoImportOpen(false)}
+          onProductsDone={async () => { await refresh(true); }}
           onDone={async ({ ready, total, attached, skipped }) => {
             await refresh(true);
             setToast(`Upload completed: ${ready}/${total} photos ready · ${attached} newly attached, ${skipped} already linked.`);
