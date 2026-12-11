@@ -30,7 +30,7 @@ test.beforeEach(async ({ page }) => {
 
 test("catalog admin requires actual authentication and never shows unsecured demo", async ({ page }) => {
   await page.goto("/#/admin");
-  await expect(page.getByRole("heading", { name: "Welcome back." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Brutti’s Collection" })).toBeVisible();
   await expect(page.getByLabel("Password", { exact: true })).toBeVisible();
   await expect(page.getByText("Demo mode", { exact: false })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Reset demo" })).toHaveCount(0);
@@ -41,10 +41,10 @@ test("Brutti staff portal keeps the official brand and responsive kiosk login", 
   await page.goto("/#/admin");
   await expect(page.locator(".brutti-login-redesign")).toBeVisible();
   await expect(page.getByRole("img", { name: "Brutti official logo" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Welcome back." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Brutti’s Collection" })).toBeVisible();
   await expect(page.locator(".catalog-login-story")).toBeVisible();
   await expect(page.locator(".catalog-login-story-copy")).toContainText("Crafted with care.");
-  await expect(page.getByRole("button", { name: "Back to collection" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Go to collection" })).toBeVisible();
   const photo = await page.locator(".catalog-login-story").evaluate(el => getComputedStyle(el).backgroundImage);
   expect(photo).toContain("reference/kiosk.jpg");
   await page.setViewportSize({ width: 390, height: 844 });
@@ -66,14 +66,14 @@ test("invalid credentials never grant administrator access", async ({ page }) =>
 test("catalog public page never fabricates sample products", async ({ page }) => {
   await page.goto("/#/catalog");
   await expect(page.getByRole("heading", { name: /Considered spaces/ })).toBeVisible();
-  await expect(page.locator(".pub-products-grid .pub-product-card")).toHaveCount(0);
+  await expect(page.locator(".pub-products-grid .pub-catalog-tile")).toHaveCount(0);
   await expect(page.getByText("Demo catalog", { exact: false })).toHaveCount(0);
 });
 
 test("mobile catalog preserves its design and does not overflow horizontally", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/#/catalog");
-  await expect(page.getByRole("heading", { name: /Considered spaces/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Brutti.s Collection/ })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 
@@ -84,11 +84,11 @@ test("an expired recovery link cannot submit a password or open the workspace", 
     await route.fulfill({ status: 401, contentType: "application/json", body: JSON.stringify({ message: "Link expired" }) });
   });
   await page.goto("/?auth=recovery");
-  await expect(page.getByRole("heading", { name: "Reset your password." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Reset your password" })).toBeVisible();
   await expect(page.getByRole("alert")).toContainText("expired or invalid");
   await expect(page.getByRole("button", { name: "Save password" })).toHaveCount(0);
   await page.getByRole("button", { name: "Back to sign in" }).click();
-  await expect(page.getByRole("heading", { name: "Welcome back." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Brutti’s Collection" })).toBeVisible();
   expect(updates).toBe(0);
 });
 
@@ -123,7 +123,7 @@ test("invite callback sets a verified user's password without granting admin mem
     }
   });
   await page.goto("/#access_token=mock-browser-token&refresh_token=mock-refresh-token&expires_in=3600&token_type=bearer&type=invite");
-  await expect(page.getByRole("heading", { name: "Set your password." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Set your password" })).toBeVisible();
   await page.getByLabel("New password", { exact: true }).fill("new-invite-password");
   await page.getByLabel("Confirm password", { exact: true }).fill("different-password");
   await page.getByRole("button", { name: "Save password" }).click();
@@ -151,7 +151,7 @@ for (const callback of ["?auth=recovery#error=access_denied&error_code=otp_expir
       await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(url.includes("/auth/v1/user") ? user : url.includes("catalog_admins") ? null : []) });
     });
     await page.goto(`/${callback}`);
-    await expect(page.getByRole("heading", { name: "Reset your password." })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Reset your password" })).toBeVisible();
     await expect(page.getByRole("alert")).toContainText("expired or invalid");
     await expect(page.getByRole("button", { name: "Save password" })).toHaveCount(0);
     expect(updates).toBe(0);
