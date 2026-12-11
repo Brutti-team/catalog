@@ -18,7 +18,7 @@ describe("catalog product-specific WhatsApp enquiry", () => {
     expect(message).toBe(productWhatsAppMessage(product));
     expect(message).toContain(product.name);
     expect(message).toContain(product.sku);
-    expect(message).toContain("price, availability");
+    expect(message).toContain("Could you guide me on how to place an order? Thank you!");
     expect(link.searchParams.has("send")).toBe(false);
   });
 
