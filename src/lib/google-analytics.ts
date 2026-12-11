@@ -38,7 +38,9 @@ export function setAnalyticsChoice(value: Exclude<AnalyticsChoice, null>): void 
   }
   if (!initialized) {
     const layer = w.dataLayer ?? (w.dataLayer = []);
-    w.gtag = function (...args: unknown[]) { layer.push(args); };
+    // Google tag expects its standard arguments-object queue entries.
+    // eslint-disable-next-line prefer-rest-params -- Preserve the gtag queue protocol.
+    w.gtag = function () { layer.push(arguments); };
     w.gtag("consent", "default", { analytics_storage: "denied", ad_storage: "denied", ad_user_data: "denied", ad_personalization: "denied" });
     w.gtag("consent", "update", { analytics_storage: "granted" });
     w.gtag("js", new Date());
