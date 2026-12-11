@@ -21,11 +21,11 @@ test('an older catalog response cannot restore stale products after a newer refr
     await route.fulfill({ status: 200, contentType: 'application/json', body: url.includes('/categories?') ? JSON.stringify(bruttiCategories) : '{}' });
   });
   await page.goto('/#/catalog');
-  await expect(page.getByRole('heading', { name: 'Current response fixture', exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'View details for Current response fixture', exact: true })).toBeVisible();
   const response = page.waitForResponse(r => r.url().includes('/products?') && r.headers()['x-fixture-response'] === 'stale');
   release();
   await (await response).finished();
   await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
-  await expect(page.getByRole('heading', { name: 'Current response fixture', exact: true })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Stale response fixture', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'View details for Current response fixture', exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'View details for Stale response fixture', exact: true })).toHaveCount(0);
 });
