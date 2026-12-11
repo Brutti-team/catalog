@@ -48,6 +48,8 @@ jobs:
       - name: Upload built site
         uses: actions/upload-pages-artifact@v4
         with:
+          # A rerun keeps artifacts from earlier attempts under the same run ID.
+          name: github-pages-${{ github.run_attempt }}
           path: ./dist
       # GitHub Actions can finalize the artifact before Pages metadata is queryable.
       # Avoid intermittent deploy-pages "No artifacts named github-pages" failures.
@@ -56,3 +58,5 @@ jobs:
       - name: Deploy site
         id: deployment
         uses: actions/deploy-pages@v4
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}
