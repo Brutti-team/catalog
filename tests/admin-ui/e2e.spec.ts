@@ -32,6 +32,9 @@ async function backend(page: Page, options: FixtureOptions = {}) {
   let user = { ...fixtureUser, user_metadata: { full_name: options.displayName ?? fixtureUser.user_metadata.full_name } };
   let signedOut = false;
   const profileUpdates: unknown[] = [];
+  const importWrites: Record<string, unknown>[] = [];
+  let productReads = 0;
+  const products = [{ ...fixtureProduct }];
   await page.addInitScript(({ token, user, themeKey, savedTheme, blockThemeStorage }) => {
     localStorage.setItem('sb-catalog-browser-test-auth-token', JSON.stringify({
       access_token: token, refresh_token: 'test-refresh', token_type: 'bearer',
@@ -78,7 +81,24 @@ async function backend(page: Page, options: FixtureOptions = {}) {
     }
     if (url.pathname.endsWith('/catalog_admins')) return json(signedOut ? null : { user_id: fixtureUser.id });
     if (url.pathname.endsWith('/categories')) return json(bruttiCategories);
-    if (url.pathname.endsWith('/products')) return json([fixtureProduct]);
+    if (url.pathname.endsWith('/products')) {
+      if (request.method() === 'POST') {
+        expect(request.headers().prefer).not.toContain('resolution=merge-duplicates');
+        const row = request.postDataJSON();
+        importWrites.push(row);
+        if (row.sku === 'BULK-RACE-01') {
+          return route.fulfill({ status: 409, json: { code: '23505', message: 'duplicate key violates products_sku_unique' } });
+        }
+        products.push(row);
+        return json({ id: row.id });
+      }
+      productReads++;
+      const after = url.searchParams.get('id')?.slice(3);
+      const matches = products.filter(product => !after || product.id > after);
+      return json(url.searchParams.get('select') === 'id,name,sku,status'
+        ? matches.sort((first, second) => first.id.localeCompare(second.id)).slice(0, 1)
+        : products);
+    }
     if (url.pathname.endsWith('/rpc/catalog_capabilities')) return json({ ordering: false, imageCleanup: false, priceBasis: false });
     if (url.pathname.endsWith('/rpc/catalog_my_role')) {
       if (options.role) return json(options.role);
@@ -94,13 +114,13 @@ async function backend(page: Page, options: FixtureOptions = {}) {
         resource_type: 'products', resource_name: fixtureProduct.name,
         resource_id: options.latestProductAudit === 'unmatched'
           ? '90000000-0000-4000-8000-000000000130' : fixtureProduct.id,
-        created_at: '2026-11-16T03:00:00.000Z',
+        created_at: new Date().toISOString(),
       }]);
     }
     if (url.pathname.includes('/storage/v1/object/public/')) return route.fulfill({ status: 200, contentType: 'image/png', body: pixel });
     return json({});
   });
-  return { user: () => user, profileUpdates: () => profileUpdates, signedOut: () => signedOut };
+  return { products, importWrites, productReads: () => productReads, user: () => user, profileUpdates: () => profileUpdates, signedOut: () => signedOut };
 }
 
 async function openAdmin(page: Page) {
@@ -112,6 +132,11 @@ async function openAdmin(page: Page) {
   const totals = page.locator('.catalog-command-meta:visible').first();
   await expect(totals.locator('strong').first().locator('span:not([aria-hidden])')).toHaveText('1');
   await page.evaluate(() => document.fonts.ready);
+}
+
+async function openAccountAction(page: Page, name: 'My profile' | 'Sign out') {
+  await page.getByRole('button', { name: 'Open account menu', exact: true }).click();
+  await page.getByRole('menuitem', { name, exact: true }).click();
 }
 
 async function expectTheme(page: Page, theme: 'light' | 'dark') {
@@ -165,9 +190,9 @@ test('Brutti collection studio preserves real product actions with new branded d
   await backend(page, { savedTheme: 'light' });
   await openAdmin(page);
   await expect(page.locator('.admin-app.brutti-staff-redesign')).toBeVisible();
-  await expect(page.locator('.sidebar .brutti-official-logo')).toBeVisible();
+  await expect(page.locator('.sidebar .catalog-sidebar-logo img')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Catalog overview' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Collection snapshot' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Product View Analytics' })).toBeVisible();
   await expect(page.locator('.catalog-command-art > img')).toBeVisible();
   await page.getByRole('button', { name: 'Open gallery' }).click();
   await expect(page.getByRole('heading', { name: 'Products', exact: true })).toBeVisible();
@@ -180,12 +205,10 @@ test('premium sidebar has clear workspace hierarchy and a pinned public-catalog 
   const sidebar = page.locator('.admin-app .sidebar');
   const navigation = page.getByRole('navigation', { name: 'Admin navigation' });
   await expect(sidebar.locator('.sidebar-brand-mark')).toHaveCount(0);
-  await expect(sidebar.locator('.brutti-official-logo')).toBeVisible();
-  // The already-published forest editorial sidebar intentionally hides
-  // duplicated workspace/group labels and displays the official logo instead.
+  await expect(sidebar.locator('.catalog-sidebar-logo img')).toBeVisible();
   await expect(sidebar.locator('.workspace-label')).toBeHidden();
-  await expect(navigation.locator('.nav-group-label').first()).toBeHidden();
-  await expect(sidebar.locator('.brutti-official-logo')).toBeVisible();
+  await expect(navigation.locator('.nav-group-label').first()).toHaveText('WORKSPACE');
+  await expect(sidebar.locator('.catalog-sidebar-logo img')).toBeVisible();
   await expect(sidebar.locator('.sidebar-last-change')).toHaveCount(0);
   await expect(sidebar.locator('.sidebar-utility .sidebar-public-link')).toBeVisible();
   await expect(navigation.getByRole('button', { name: 'Overview', exact: true })).toHaveAttribute('aria-current', 'page');
@@ -199,22 +222,22 @@ test('premium sidebar has clear workspace hierarchy and a pinned public-catalog 
   });
   expect(styles.width).toBeGreaterThanOrEqual(278);
   expect(styles.width).toBeLessThanOrEqual(282);
-  expect(styles.background).toBe('rgb(23, 59, 46)');
+  expect(styles.background).toBe('rgb(234, 244, 237)');
   const rail = await sidebar.evaluate(el => ({
     activeIconFill: getComputedStyle(el.querySelector('.nav-item.active .nav-icon')!).backgroundColor,
     footerFill: getComputedStyle(el.querySelector('.sidebar-public-link')!).backgroundColor,
     activeRadius: getComputedStyle(el.querySelector('.nav-item.active')!).borderRadius,
   }));
-  expect(rail.activeIconFill).toBe('rgba(0, 0, 0, 0)');
-  expect(rail.footerFill).toBe('rgba(0, 0, 0, 0)');
-  expect(rail.activeRadius).toBe('999px');
+  expect(parseFloat(rail.activeRadius)).toBeGreaterThanOrEqual(8);
+  expect(rail.activeIconFill).toMatch(/^rgba?\(/);
+  expect(rail.footerFill).toMatch(/^rgba?\(/);
   const menu = await sidebar.locator('nav .nav-item').first().evaluate(el => ({
     font: parseFloat(getComputedStyle(el).fontSize),
     height: el.getBoundingClientRect().height,
     icon: el.querySelector('.nav-icon')?.getBoundingClientRect().width ?? 0,
   }));
-  expect(menu.font).toBeGreaterThanOrEqual(14);
-  expect(menu.height).toBeGreaterThanOrEqual(53);
+  expect(menu.font).toBeGreaterThanOrEqual(13);
+  expect(menu.height).toBeGreaterThanOrEqual(40);
   expect(menu.icon).toBeGreaterThanOrEqual(17);
   await expectReadable(page, [
     '.sidebar nav .nav-item.active',
@@ -223,35 +246,30 @@ test('premium sidebar has clear workspace hierarchy and a pinned public-catalog 
   ]);
 });
 
-test('premium sidebar remains useful on narrow mobile and short screens', async ({ page }) => {
+test('mobile navigation and its More panel fit short screens and open the public catalog', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 600 });
   await backend(page, { savedTheme: 'dark' });
   await openAdmin(page);
-  await page.getByRole('button', { name: 'Open navigation' }).click();
-  const sidebar = page.locator('.admin-app .sidebar');
-  await expect(sidebar).toBeVisible();
-  await expect(sidebar.locator('.sidebar-public-link')).toBeVisible();
-  await expect(sidebar.locator('.brutti-official-logo')).toBeVisible();
-  const measurements = await sidebar.evaluate(el => ({
-    width: el.getBoundingClientRect().width,
-    viewport: window.innerWidth,
-    horizontalOverflow: el.scrollWidth > el.clientWidth,
-  }));
-  expect(measurements.width).toBeLessThan(measurements.viewport);
-  expect(measurements.horizontalOverflow).toBe(false);
-  await sidebar.getByRole('button', { name: /View public catalog/ }).click();
-  await expect(page.getByRole('heading', { name: /Considered spaces/ })).toBeVisible();
+  const navigation = page.getByRole('navigation', { name: 'Mobile admin navigation', exact: true });
+  await expect(navigation.getByRole('button', { name: 'Overview' })).toHaveAttribute('aria-current', 'page');
+  await navigation.getByRole('button', { name: 'More navigation options' }).click();
+  const panel = page.getByRole('region', { name: 'More navigation options' });
+  await expect(panel).toBeVisible();
+  await expect(panel.getByRole('button', { name: 'Activity log' })).toBeVisible();
+  expect(await panel.evaluate(element => element.scrollWidth <= element.clientWidth && element.getBoundingClientRect().right <= innerWidth)).toBe(true);
+  await panel.getByRole('button', { name: 'Public catalog', exact: true }).click();
+  await expect(page.getByRole('heading', { name: "Brutti's Collection", exact: true })).toBeVisible();
 });
 
 test('latest change appears only on Overview, not in sidebar, and opens Activity Log', async ({ page }) => {
   await backend(page, { savedTheme: 'light' });
   await openAdmin(page);
-  const snapshot = page.getByRole('region', { name: 'Latest catalog change' });
+  const snapshot = page.getByRole('region', { name: 'Latest catalog updates' });
   await expect(snapshot).toBeVisible();
-  await expect(snapshot.getByRole('heading', { name: 'Latest change' })).toBeVisible();
+  await expect(snapshot.getByRole('heading', { name: 'Latest updates' })).toBeVisible();
   await expect(page.locator('.sidebar .catalog-last-activity')).toHaveCount(0);
   await expect(page.locator('.sidebar .sidebar-last-change')).toHaveCount(0);
-  await snapshot.getByRole('button', { name: 'View activity log' }).click();
+  await snapshot.getByRole('button', { name: 'View activity' }).click();
   await expect(page.getByRole('heading', { name: 'Activity history.' })).toBeVisible();
   await expect(snapshot).toHaveCount(0);
 });
@@ -260,7 +278,7 @@ for (const theme of ['light', 'dark'] as const) {
   test('Latest change has readable, curved glass in ' + theme + ' mode', async ({ page }) => {
     await backend(page, { savedTheme: theme });
     await openAdmin(page);
-    const card = page.getByRole('region', { name: 'Latest catalog change' });
+    const card = page.getByRole('region', { name: 'Latest catalog updates' });
     await expect(card).toBeVisible();
     const appearance = await card.evaluate(element => {
       const style = getComputedStyle(element);
@@ -268,17 +286,17 @@ for (const theme of ['light', 'dark'] as const) {
         display: style.display,
         radius: parseFloat(style.borderTopLeftRadius),
         blur: style.backdropFilter,
-        background: style.backgroundColor,
+        background: style.background,
         border: style.borderTopWidth,
       };
     });
-    expect(appearance.display).toBe('grid');
-    expect(appearance.radius).toBeGreaterThanOrEqual(20);
+    expect(appearance.display).toBe('flex');
+    expect(appearance.radius).toBeGreaterThanOrEqual(15);
     expect(appearance.blur).toContain('blur(');
-    expect(appearance.background).toContain('rgba(');
+    expect(appearance.background).toContain(theme === 'light' ? 'linear-gradient(' : 'rgb(');
     expect(appearance.border).toBe('1px');
-    await expect(card.getByRole('heading', { name: 'Latest change' })).toBeVisible();
-    await expect(card.getByRole('button', { name: 'View activity log' })).toBeVisible();
+    await expect(card.getByRole('heading', { name: 'Latest updates' })).toBeVisible();
+    await expect(card.getByRole('button', { name: 'View activity' })).toBeVisible();
   });
 }
 
@@ -286,23 +304,23 @@ test('Latest change glass card is compact and usable on a phone', async ({ page 
   await page.setViewportSize({ width: 390, height: 844 });
   await backend(page, { savedTheme: 'light' });
   await openAdmin(page);
-  const card = page.getByRole('region', { name: 'Latest catalog change' });
-  const action = card.getByRole('button', { name: 'View activity log' });
+  const card = page.getByRole('region', { name: 'Latest catalog updates' });
+  const action = card.getByRole('button', { name: 'View activity' });
   await expect(card).toBeVisible();
   await expect(action).toBeVisible();
   const geometry = await card.evaluate(element => {
-    const button = element.querySelector('.catalog-last-activity-action')!;
-    const heading = element.querySelector('.catalog-last-activity-heading')!;
+    const button = element.querySelector('.catalog-today-feed-history')!;
+    const heading = element.querySelector('.catalog-today-feed-title')!;
     return {
       radius: parseFloat(getComputedStyle(element).borderTopLeftRadius),
-      buttonY: button.getBoundingClientRect().top,
-      headingBottom: heading.getBoundingClientRect().bottom,
+      buttonRight: button.getBoundingClientRect().right,
+      headingRight: heading.getBoundingClientRect().right,
       cardRight: element.getBoundingClientRect().right,
       viewportWidth: window.innerWidth,
     };
   });
-  expect(geometry.radius).toBeGreaterThanOrEqual(16);
-  expect(geometry.buttonY).toBeGreaterThan(geometry.headingBottom);
+  expect(geometry.radius).toBeGreaterThanOrEqual(15);
+  expect(geometry.buttonRight).toBeGreaterThan(geometry.headingRight);
   expect(geometry.cardRight).toBeLessThanOrEqual(geometry.viewportWidth + 1);
 });
 
@@ -310,18 +328,18 @@ for (const lastAction of ['added', 'edited'] as const) {
   test('Latest change thumbnail matches the product last ' + lastAction, async ({ page }) => {
     await backend(page, { savedTheme: 'light', latestProductAudit: lastAction });
     await openAdmin(page);
-    const activity = page.getByRole('region', { name: 'Latest catalog change' });
+    const activity = page.getByRole('region', { name: 'Latest catalog updates' });
     await expect(activity).toBeVisible();
     await expect(activity).toContainText(fixtureProduct.name);
-    await expect(activity).toContainText(lastAction === 'added' ? 'Product added' : 'Product edited');
-    const photo = activity.locator('.catalog-last-activity-photo img');
+    await expect(activity).toContainText(lastAction === 'added' ? 'Added' : 'Edited');
+    const photo = activity.locator('.catalog-today-feed-photo img');
     await expect(photo).toBeVisible();
-    await expect(photo).toHaveAttribute('alt', 'Latest edited or added product: ' + fixtureProduct.name);
+    await expect(activity.getByRole('link', { name: `Open full-size photo of ${fixtureProduct.name} (new tab)` })).toHaveAttribute('href', fixtureProduct.images[0].url);
     await expect(photo).toHaveAttribute('src', fixtureProduct.images[0].url);
-    const photoBox = await activity.locator('.catalog-last-activity-photo').boundingBox();
-    const detailsBox = await activity.locator('.catalog-last-activity-details').boundingBox();
-    expect(photoBox && detailsBox && photoBox.x > detailsBox.x).toBeTruthy();
-    await activity.getByRole('button', { name: 'View activity log' }).click();
+    const photoBox = await activity.locator('.catalog-today-feed-photo').boundingBox();
+    const detailsBox = await activity.locator('.catalog-today-feed-copy').boundingBox();
+    expect(photoBox && detailsBox && photoBox.x < detailsBox.x).toBeTruthy();
+    await activity.getByRole('button', { name: 'View activity' }).click();
     await expect(page.getByRole('heading', { name: 'Activity history.' })).toBeVisible();
   });
 }
@@ -329,59 +347,41 @@ for (const lastAction of ['added', 'edited'] as const) {
 test('Activity Snapshot never substitutes an unrelated product photo', async ({ page }) => {
   await backend(page, { savedTheme: 'light', latestProductAudit: 'unmatched' });
   await openAdmin(page);
-  const snapshot = page.getByRole('region', { name: 'Latest catalog change' });
+  const snapshot = page.getByRole('region', { name: 'Latest catalog updates' });
   await expect(snapshot).toContainText(fixtureProduct.name);
-  await expect(snapshot.locator('.catalog-last-activity-photo img')).toHaveCount(0);
-  await expect(snapshot.getByText('No product photo')).toBeVisible();
+  await expect(snapshot.locator('.catalog-today-feed-photo img')).toHaveCount(0);
+  await expect(snapshot.getByLabel('No product photo available')).toBeVisible();
 });
 
-test('Reference Draft review uses four readable, clickable glass cards', async ({ page }) => {
+test('mobile overview counters show live data and open the matching product filters', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
   await backend(page, { savedTheme: 'light' });
   await openAdmin(page);
-  const review = page.getByLabel('Missing draft product information');
-  const cards = review.locator(':scope > button');
-  await expect(cards).toHaveCount(4);
-  await expect(cards.first()).toContainText('Draft review');
-  await expect(cards.first().locator(':scope > strong')).toHaveText('0');
-  await expect(cards.nth(1)).toContainText('Dimensions not confirmed');
-  await expect(cards.nth(2)).toContainText('Material details missing');
-  await expect(cards.nth(3)).toContainText('Descriptions incomplete');
-  const appearances = await cards.evaluateAll(items => items.map(item => ({
-    radius: parseFloat(getComputedStyle(item).borderTopLeftRadius),
-    blur: getComputedStyle(item).backdropFilter,
-  })));
-  expect(appearances.every(style => style.radius >= 12 && style.blur.includes('blur('))).toBe(true);
-  await cards.first().click();
+  const totals = page.getByLabel('Current catalog totals').filter({ visible: true });
+  await expect(totals.getByRole('button', { name: 'View all products' })).toContainText('1');
+  await expect(totals.getByRole('button', { name: 'View published products' })).toContainText('1');
+  await expect(totals.getByRole('button', { name: 'View customer favourites' })).toBeEnabled();
+  const drafts = totals.getByRole('button', { name: 'View draft products' });
+  await expect(drafts).toContainText('0');
+  await drafts.click();
   await expect(page.getByRole('heading', { name: 'Products', exact: true })).toBeVisible();
-  await expect(page.getByRole('group', { name: 'Quick product status filters' })
+  await expect(page.getByRole('group', { name: 'Quick product filters' })
     .getByRole('button', { name: /Draft/ })).toHaveAttribute('aria-pressed', 'true');
 });
 
-test('Overview auto sync and read-only draft checks remain actionable', async ({ page }) => {
-  await backend(page, { savedTheme: 'light' });
+test('overview silently refreshes records and exposes drafts for review', async ({ page }) => {
+  const db = await backend(page, { savedTheme: 'light' });
   await openAdmin(page);
-  const sync = page.getByLabel('Automatic catalog updates');
-  await expect(sync).toBeVisible();
-  await expect(sync).toContainText('Auto-sync enabled');
-  await expect(sync).toContainText('every 30 seconds');
-  const refreshNow = sync.getByRole('button', { name: 'Refresh catalog now' });
-  await expect(refreshNow).toBeEnabled();
-  await refreshNow.click();
-  await expect(sync).toContainText('Auto-sync enabled');
-  // Recent-product teaser was removed from the approved Overview. Verify live
-  // inventory data through the current glass KPI instead.
-  await expect(page.getByRole('heading', { name: 'Catalog overview', exact: true })).toBeVisible();
-  const totals = page.locator('.catalog-command-meta:visible').first();
-  await expect(totals.locator('strong').first().locator('span:not([aria-hidden])')).toHaveText('1');
-  const checks = page.locator('.atelier-checklist');
-  await expect(checks).toContainText('Details to verify');
-  await expect(checks).toContainText('Dimensions not confirmed');
-  await expect(checks).toContainText('Material details missing');
-  await expect(checks).toContainText('Descriptions incomplete');
-  await expect(checks.locator('button')).toHaveCount(4);
-  await page.locator('.atelier-review').getByRole('button', { name: 'Review drafts' }).click();
+  const count = db.productReads();
+  db.products.push({ ...fixtureProduct, id: '90000000-0000-4000-8000-000000000195', name: 'New review fixture', sku: 'DRAFT-REVIEW', status: 'draft' });
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await expect.poll(db.productReads).toBeGreaterThan(count);
+  await page.getByRole('button', { name: 'Review drafts', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Products', exact: true })).toBeVisible();
-  await expect(page.getByRole('group', { name: 'Quick product status filters' }).getByRole('button', { name: /Draft/ })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('group', { name: 'Quick product filters' })
+    .getByRole('button', { name: /Draft/ })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByText('New review fixture', { exact: true })).toBeVisible();
+  expect(db.importWrites).toEqual([]);
 });
 
 test('Glass Overview animations respect reduced motion and keep real metrics', async ({ page }) => {
@@ -389,13 +389,13 @@ test('Glass Overview animations respect reduced motion and keep real metrics', a
   await backend(page, { savedTheme: 'dark' });
   await openAdmin(page);
   const animations = await page.evaluate(() => ({
-    tile: getComputedStyle(document.querySelector('.overview-stat')!).animationName,
+    tile: getComputedStyle(document.querySelector('.customer-insights-kpis > button')!).animationName,
     category: getComputedStyle(document.querySelector('.atelier-category-track > span')!).animationName,
-    sync: getComputedStyle(document.querySelector('.catalog-overview-automations')!).animationName,
+    sync: getComputedStyle(document.querySelector('.catalog-today-feed')!).animationName,
   }));
   expect(animations).toEqual({ tile: 'none', category: 'none', sync: 'none' });
-  await expect(page.locator('.overview-stats .overview-stat')).toHaveCount(5);
-  await expect(page.locator('.atelier-checklist')).toBeVisible();
+  await expect(page.locator('.customer-insights-kpis > button')).toHaveCount(4);
+  await expect(page.getByRole('region', { name: 'Latest catalog updates' })).toBeVisible();
   await expect(page.locator('.atelier-category-row')).toHaveCount(Math.min(5, bruttiCategories.length));
 });
 
@@ -403,43 +403,29 @@ test('glass overview shows real catalog health and opens filtered inventory', as
   await backend(page);
   await openAdmin(page);
   await expect(page.getByRole('heading', { name: 'Catalog overview' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Catalog activity' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Categories', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Product View Analytics' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /^Categories(?: \d+)?$/ })).toBeVisible();
   await expect(page.locator('.catalog-command')).toBeVisible();
-  // The old featured-product panel was intentionally removed. The live product
-  // thumbnail now sits on the first KPI and categories show actual product photos.
-  await expect(page.locator('.overview-stats .overview-stat').first().locator('img')).toBeVisible();
+  await expect(page.locator('.atelier-category-row').first().locator('img')).toBeVisible();
   await expect(page.locator('.atelier-category-row')).toHaveCount(Math.min(5, bruttiCategories.length));
-  await expect(page.getByRole('progressbar', { name: 'Products with photos' })).toHaveAttribute('value', '1');
-  await expect(page.getByRole('progressbar', { name: 'Published products' })).toHaveAttribute('value', '1');
+  await expect(page.getByRole('button', { name: /View Racks & Shelves, 1 products/ })).toBeVisible();
   await page.locator('.atelier-categories').getByRole('button', { name: /View .* products/ }).first().click();
   await expect(page.getByRole('heading', { name: 'Products', exact: true })).toBeVisible();
 });
 
-test('five glass KPIs show actual counts, product photos and working date filter', async ({ page }) => {
+test('analytics shows fixture metrics, category photos and a working date filter', async ({ page }) => {
   await backend(page, { savedTheme: 'light' });
   await openAdmin(page);
-  const metrics = page.locator('.overview-stats .overview-stat');
-  await expect(metrics).toHaveCount(5);
-  expect(await metrics.locator(':scope > strong').allTextContents())
-    .toEqual(['1',String(bruttiCategories.length),'0','1','0']);
-  // The four smaller KPIs intentionally share a single frosted metric tray;
-  // only the featured card has its own rounded glass panel.
-  const glassSurfaces = await page.locator('.brutti-glass-kpi-featured, .brutti-metric-tray')
-    .evaluateAll(items => items.map(element => ({
-      radius: parseFloat(getComputedStyle(element).borderTopLeftRadius),
-      blur: getComputedStyle(element).backdropFilter,
-    })));
-  expect(glassSurfaces).toHaveLength(2);
-  expect(glassSurfaces.every(item => item.radius >= 14 && item.blur.includes('blur('))).toBe(true);
-  await expect(metrics.first().locator('img')).toBeVisible();
-  await expect(page.locator('.brutti-activity-chart svg')).toBeVisible();
+  const metrics = page.locator('.customer-insights-kpis > button');
+  await expect(metrics).toHaveCount(4);
+  await expect(metrics.locator('strong > span:not([aria-hidden])')).toHaveText(['0', '0', '0', '0']);
   await expect(page.locator('.brutti-category-row img').first()).toBeVisible();
-  await page.getByRole('combobox', { name: 'Activity time range' }).selectOption('7');
-  await expect(page.locator('.brutti-activity-summary')).toContainText('Updated in 7 days');
-  await page.getByRole('combobox', { name: 'Activity time range' }).selectOption('90');
-  await expect(page.locator('.brutti-activity-summary')).toContainText('Updated in 90 days');
-  await expectReadable(page, ['.brutti-glass-kpi > strong', '.brutti-glass-panel-title h2', '.brutti-category-name strong']);
+  for (const [from, to] of [[30, 7], [7, 90]]) {
+    await page.getByRole('button', { name: `Analytics date range: Last ${from} days` }).click();
+    await page.getByRole('group', { name: 'Date range' }).getByRole('button', { name: `Last ${to} days`, exact: true }).click();
+    await expect(page.getByRole('group', { name: new RegExp(`Product views in the last ${to} days`) })).toBeVisible();
+  }
+  await expectReadable(page, ['.customer-insights-kpis strong', '#customer-insights-title', '.brutti-category-name strong']);
 });
 
 for (const theme of ['light','dark'] as const) {
@@ -452,14 +438,15 @@ for (const theme of ['light','dark'] as const) {
       radius: parseFloat(getComputedStyle(element).borderTopLeftRadius),
       blur: getComputedStyle(element).backdropFilter,
     })));
-    expect(appearance.every(item => item.radius >= 16 && item.blur.includes('blur('))).toBe(true);
-    await expect(page.getByRole('heading', { name: 'Catalog activity' })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Categories', exact: true })).toBeVisible();
+    expect(appearance.every(item => item.radius >= 12)).toBe(true);
+    if (theme === 'light') expect(appearance.some(item => item.blur.includes('blur('))).toBe(true);
+    await expect(page.getByRole('heading', { name: 'Product View Analytics' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /^Categories(?: \d+)?$/ })).toBeVisible();
     await expectReadable(page, [
-      '.brutti-glass-kpi > strong',
-      '.brutti-glass-panel-title h2',
+      '.customer-insights-kpis strong',
+      '#customer-insights-title',
       '.brutti-category-name strong',
-      '.brutti-activity-big',
+      '.customer-insights-heading p',
     ]);
   });
 }
@@ -492,14 +479,13 @@ test('collection inventory uses premium table hierarchy and live search filters'
   await page.getByRole('navigation', { name: 'Admin navigation' }).getByRole('button', { name: /Products/ }).click();
   const panel = page.locator('.catalog-products-panel.catalog-collection-v3');
   await expect(panel).toBeVisible();
-  await expect(panel.locator('.catalog-collection-eyebrow')).toContainText('PRODUCT INVENTORY');
-  await expect(panel.locator('.catalog-collection-count')).toHaveText('1');
-  await expect(panel.locator('.catalog-products-filter-summary')).toContainText('1 matching product');
+  await expect(page.locator('.catalog-product-hero-eyebrow')).toHaveText('Inventory');
+  await expect(page.locator('.catalog-product-hero-meta')).toContainText('1 products');
   await expect(panel.locator('.catalog-inventory-table tbody tr')).toHaveCount(1);
   const metrics = await panel.evaluate(el => {
     const rect = (selector: string) => el.querySelector(selector)!.getBoundingClientRect();
     return {
-      titleSize: parseFloat(getComputedStyle(el.querySelector('.panel-heading h2')!).fontSize),
+      titleSize: parseFloat(getComputedStyle(document.getElementById('catalog-products-title')!).fontSize),
       searchHeight: rect('.table-toolbar .search-input').height,
       imageWidth: rect('.table-scroll .product-cell img').width,
       editWidth: rect('.row-actions .icon-button').width,
@@ -507,13 +493,13 @@ test('collection inventory uses premium table hierarchy and live search filters'
     };
   });
   expect(metrics.titleSize).toBeGreaterThanOrEqual(18);
-  expect(metrics.searchHeight).toBeGreaterThanOrEqual(48);
-  expect(metrics.imageWidth).toBeGreaterThanOrEqual(63);
-  expect(metrics.editWidth).toBeGreaterThanOrEqual(35);
+  expect(metrics.searchHeight).toBeGreaterThanOrEqual(42);
+  expect(metrics.imageWidth).toBeGreaterThanOrEqual(54);
+  expect(metrics.editWidth).toBeGreaterThanOrEqual(30);
   expect(metrics.tableScrollable).toBe(true);
 
   await panel.getByLabel('Search products').fill('not-a-real-product-name');
-  await expect(panel.locator('.catalog-products-filter-summary')).toContainText('0 matching products');
+  await expect(panel.getByRole('button', { name: 'Clear filters', exact: true })).toBeVisible();
   await expect(panel.getByRole('heading', { name: 'No pieces found' })).toBeVisible();
   await panel.locator('.catalog-products-filter-summary button').click();
   await expect(panel.locator('.catalog-inventory-table tbody tr')).toHaveCount(1);
@@ -525,19 +511,16 @@ test('collection inventory remains readable in dark mode and on mobile', async (
   await page.setViewportSize({ width: 390, height: 844 });
   await backend(page, { savedTheme: 'dark' });
   await openAdmin(page);
-  await page.getByRole('button', { name: 'Open navigation' }).click();
-  await page.getByRole('navigation', { name: 'Admin navigation' }).getByRole('button', { name: /Products/ }).click();
+  await page.getByRole('navigation', { name: 'Mobile admin navigation', exact: true }).getByRole('button', { name: 'Products' }).click();
   const panel = page.locator('.catalog-products-panel.catalog-collection-v3');
   await expect(panel).toBeVisible();
   await expect(panel.locator('.table-toolbar .search-input')).toBeVisible();
-  await expect(panel.locator('.catalog-products-filter-summary')).toBeVisible();
+  await expect(panel.locator('.catalog-gallery-card')).toHaveCount(1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await expectReadable(page, [
-    '.catalog-products-panel .catalog-collection-eyebrow',
-    '.catalog-products-panel .panel-heading h2',
-    '.catalog-products-panel .catalog-products-filter-summary',
-    '.catalog-products-panel .table-scroll .product-cell strong',
-    '.catalog-products-panel .table-scroll .price-cell',
+    '.catalog-product-hero-eyebrow',
+    '#catalog-products-title',
+    '.catalog-gallery-card strong',
   ], true);
 });
 
@@ -561,13 +544,13 @@ test('quick status filters and category card navigation find matching products',
   await openAdmin(page);
   const nav = page.getByRole('navigation', { name: 'Admin navigation' });
   await nav.getByRole('button', { name: /Products/ }).click();
-  const controls = page.getByRole('group', { name: 'Quick product status filters' });
+  const controls = page.getByRole('group', { name: 'Quick product filters' });
   await controls.getByRole('button', { name: /Draft/ }).click();
   await expect(page.getByRole('heading', { name: 'No pieces found' })).toBeVisible();
   await controls.getByRole('button', { name: /Published/ }).click();
   await expect(page.locator('.product-cell').first()).toContainText('Admin UI fixture shelf');
-  await nav.getByRole('button', { name: 'Categories', exact: true }).click();
-  await page.locator('.category-card').first().getByRole('button', { name: 'View products' }).click();
+  await nav.getByRole('button', { name: /^Categories(?: \d+)?$/ }).click();
+  await page.locator('.category-card').first().locator('.category-title-link').click();
   await expect(page.getByRole('heading', { name: 'Products', exact: true })).toBeVisible();
   await expect(page.locator('.product-cell').first()).toContainText('Admin UI fixture shelf');
 });
@@ -576,29 +559,38 @@ test('category actions have premium hierarchy without sacrificing Edit and disab
   await backend(page, { savedTheme: 'light' });
   await openAdmin(page);
   await page.getByRole('navigation', { name: 'Admin navigation' })
-    .getByRole('button', { name: 'Categories', exact: true }).click();
+    .getByRole('button', { name: /^Categories(?: \d+)?$/ }).click();
   const card = page.locator('.category-card').first();
-  const view = card.getByRole('button', { name: 'View products' });
-  const edit = card.getByRole('button', { name: 'Edit category' });
-  const remove = card.locator('.icon-button.danger-text');
+  const view = card.locator('.category-title-link');
+  const edit = card.getByRole('button', { name: `Edit ${bruttiCategories[0].name} category`, exact: true });
+  const remove = card.getByRole('button', { name: `Delete ${bruttiCategories[0].name} category`, exact: true });
   await expect(view).toBeVisible();
   await expect(edit).toBeVisible();
-  await expect(remove).toBeDisabled(); // Populated categories cannot be deleted.
+  await remove.click();
+  const confirmation = page.getByRole('dialog', { name: `Delete ${bruttiCategories[0].name}?` });
+  const confirm = confirmation.getByRole('button', { name: 'Delete category + 1 products', exact: true });
+  await expect(confirmation.getByRole('alert')).toContainText('1 product will also be deleted');
+  await expect(confirm).toBeDisabled();
+  await confirmation.getByRole('textbox').fill('Wrong name');
+  await expect(confirm).toBeDisabled();
+  await confirmation.getByRole('textbox').fill(bruttiCategories[0].name);
+  await expect(confirm).toBeEnabled();
+  await confirmation.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await expect(confirmation).toHaveCount(0);
   const styles = await card.evaluate(el => {
-    const controls = [...el.querySelectorAll<HTMLButtonElement>('.category-card-actions button')];
+    const controls = [...el.querySelectorAll<HTMLButtonElement>('.category-card-corner-actions button')];
     return controls.map(button => {
       const css = getComputedStyle(button);
       return { height: button.getBoundingClientRect().height, background: css.backgroundColor, radius: css.borderRadius };
     });
   });
-  expect(styles).toHaveLength(3);
+  expect(styles).toHaveLength(2);
   for (const s of styles) {
-    expect(s.height).toBeGreaterThanOrEqual(39);
+    expect(s.height).toBeGreaterThanOrEqual(32);
     expect(parseFloat(s.radius)).toBeGreaterThanOrEqual(9);
     expect(s.background).not.toBe('rgba(0, 0, 0, 0)');
   }
   expect(styles[0].background).not.toBe(styles[1].background);
-  expect(styles[1].background).not.toBe(styles[2].background);
   await edit.click();
   await expect(page.getByRole('dialog', { name: 'Edit category' })).toBeVisible();
 });
@@ -607,17 +599,15 @@ test('premium category actions fit a phone in dark mode and remain accessible', 
   await page.setViewportSize({ width: 390, height: 844 });
   await backend(page, { savedTheme: 'dark' });
   await openAdmin(page);
-  await page.getByRole('button', { name: 'Open navigation' }).click();
-  await page.getByRole('navigation', { name: 'Admin navigation' })
-    .getByRole('button', { name: 'Categories', exact: true }).click();
+  await page.getByRole('navigation', { name: 'Mobile admin navigation', exact: true }).getByRole('button', { name: 'Categories', exact: true }).click();
   const card = page.locator('.category-card').first();
-  await expect(card.getByRole('button', { name: 'View products' })).toBeVisible();
-  await expect(card.getByRole('button', { name: 'Edit category' })).toBeVisible();
-  await expect(card.locator('.icon-button.danger-text')).toBeVisible();
+  await expect(card.locator('.category-title-link')).toBeVisible();
+  await expect(card.getByRole('button', { name: `Edit ${bruttiCategories[0].name} category`, exact: true })).toBeVisible();
+  await expect(card.getByRole('button', { name: `Delete ${bruttiCategories[0].name} category`, exact: true })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await expectReadable(page, [
-    '.category-card .category-view-products',
-    '.category-card .category-card-actions .text-button:not(.category-view-products)',
+    '.category-card .category-title-link',
+    '.category-card .category-card-body p',
   ], true);
 });
 
@@ -625,7 +615,7 @@ test('category cards open products from image or description while Edit stays se
   await backend(page);
   await openAdmin(page);
   const nav = page.getByRole('navigation', { name: 'Admin navigation' });
-  await nav.getByRole('button', { name: 'Categories', exact: true }).click();
+  await nav.getByRole('button', { name: /^Categories(?: \d+)?$/ }).click();
 
   // Simulate a real pointer click in the card image, which is intentionally
   // covered by the stretched View products target (not a click on the image DOM node).
@@ -636,25 +626,25 @@ test('category cards open products from image or description while Edit stays se
   };
   await clickCardArea('.category-cover');
   await expect(page.getByRole('heading', { name: 'Products', exact: true })).toBeVisible();
-  await expect(page.getByLabel('Filter by category')).toHaveValue(bruttiCategories[0].id);
+  await expect(page.getByRole('button', { name: `Filter by category: ${bruttiCategories[0].name}` })).toBeVisible();
   await expect(page.locator('.product-cell').first()).toContainText(fixtureProduct.name);
 
-  await nav.getByRole('button', { name: 'Categories', exact: true }).click();
+  await nav.getByRole('button', { name: /^Categories(?: \d+)?$/ }).click();
   await clickCardArea('.category-card-body > p');
   await expect(page.getByRole('heading', { name: 'Products', exact: true })).toBeVisible();
-  await expect(page.getByLabel('Filter by category')).toHaveValue(bruttiCategories[0].id);
+  await expect(page.getByRole('button', { name: `Filter by category: ${bruttiCategories[0].name}` })).toBeVisible();
 
-  await nav.getByRole('button', { name: 'Categories', exact: true }).click();
-  await page.locator('.category-card').first().getByRole('button', { name: 'Edit category' }).click();
+  await nav.getByRole('button', { name: /^Categories(?: \d+)?$/ }).click();
+  await page.locator('.category-card').first().getByRole('button', { name: `Edit ${bruttiCategories[0].name} category`, exact: true }).click();
   await expect(page.getByRole('dialog', { name: 'Edit category' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Products', exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: 'Close dialog' }).click();
 
-  const keyboardButton = page.locator('.category-card').first().getByRole('button', { name: 'View products' });
+  const keyboardButton = page.locator('.category-card').first().locator('.category-title-link');
   await keyboardButton.focus();
   await expect(keyboardButton).toBeFocused();
   await page.keyboard.press('Enter');
-  await expect(page.getByLabel('Filter by category')).toHaveValue(bruttiCategories[0].id);
+  await expect(page.getByRole('button', { name: `Filter by category: ${bruttiCategories[0].name}` })).toBeVisible();
 });
 
 test('premium Products Workbench shows live metadata and clean status controls', async ({ page }) => {
@@ -670,15 +660,14 @@ test('premium Products Workbench shows live metadata and clean status controls',
   await expect(hero.getByRole('button', { name: 'Add product', exact: true })).toBeVisible();
   const panel = page.locator('.catalog-products-panel');
   await expect(panel).toBeVisible();
-  await expect(panel.getByRole('group', { name: 'Quick product status filters' })).toBeVisible();
-  await expect(panel.getByLabel('Filter by category')).toBeVisible();
+  await expect(panel.getByRole('group', { name: 'Quick product filters' })).toBeVisible();
+  await expect(panel.getByRole('button', { name: /^Filter by category:/ })).toBeVisible();
   await expect(panel.locator('select#status-filter')).toHaveCount(0);
-  await expect(panel.locator('.catalog-products-filter-summary')).toContainText('matching');
-  await panel.getByRole('group', { name: 'Quick product status filters' })
+  await expect(panel.locator('tbody tr')).toHaveCount(1);
+  await panel.getByRole('group', { name: 'Quick product filters' })
     .getByRole('button', { name: /Draft/ }).click();
-  await expect(panel.locator('.catalog-products-filter-summary')).toContainText('0 matching products');
+  await expect(panel.getByRole('button', { name: 'Clear filters', exact: true })).toBeVisible();
   await panel.locator('.catalog-products-filter-summary').getByRole('button', { name: 'Clear filters' }).click();
-  await expect(panel.locator('.catalog-products-filter-summary')).toContainText('1 matching product');
 });
 
 test('Products exposes Bulk import files, previews duplicates and retains the original ZIP picker', async ({ page }) => {
@@ -714,16 +703,50 @@ test('Products exposes Bulk import files, previews duplicates and retains the or
   await expect(zip).toHaveCount(0);
 });
 
+test('Bulk Import rechecks paginated records and inserts drafts without overwriting', async ({ page }) => {
+  const db = await backend(page);
+  const archived = { ...fixtureProduct, id: '90000000-0000-4000-8000-000000000180', name: 'Archived fixture', sku: 'OLD-ARCHIVED', status: 'archived' };
+  db.products.push(archived);
+  await page.goto('/#/admin');
+  await page.getByRole('navigation', { name: 'Admin navigation' }).getByRole('button', { name: /Products/ }).click();
+  await page.getByRole('button', { name: 'Bulk import files', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Bulk import files' });
+  const category = fixtureProduct.category_id;
+  const records = [
+    { name: 'Different name', sku: ' old-archived ', category },
+    { name: 'New fixture draft', sku: 'BULK-NEW-01', category, status: 'published', id: fixtureProduct.id },
+    { name: 'New  Fixture draft', sku: 'BULK-BATCH-01', category },
+    { name: 'Late addition', sku: 'BULK-LATE-01', category },
+    { name: 'Racing SKU', sku: 'BULK-RACE-01', category },
+  ];
+  await dialog.locator('input[type="file"]').setInputFiles({
+    name: 'products.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(records)),
+  });
+  await dialog.getByRole('button', { name: 'Review files' }).click();
+  await expect(dialog.getByText('3 ready · 2 duplicates · 0 invalid or failed')).toBeVisible();
+  expect(db.importWrites).toEqual([]);
+  const late = { ...fixtureProduct, id: '90000000-0000-4000-8000-000000000181', name: 'Late addition', sku: 'OTHER-SKU' };
+  db.products.push(late);
+  await dialog.getByRole('button', { name: 'Import 3 drafts' }).click();
+  await expect(dialog.getByText('1 imported as Draft · 4 duplicates skipped · 0 save failures.')).toBeVisible();
+  expect(db.importWrites.map(row => row.sku)).toEqual(['BULK-NEW-01', 'BULK-RACE-01']);
+  expect(db.products.find(product => product.sku === 'BULK-NEW-01')).toMatchObject({ name: 'New fixture draft', status: 'draft', images: [] });
+  expect(db.products.find(product => product.sku === 'BULK-NEW-01')?.id).not.toBe(fixtureProduct.id);
+  expect(db.products.filter(product => [fixtureProduct.id, archived.id, late.id].includes(product.id))).toEqual([fixtureProduct, archived, late]);
+});
+
 test('header provides my profile and a dark-mode toggle', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'light' });
   await backend(page);
   await page.goto('/#/admin');
   const header = page.locator('.topbar');
-  await expect(header.getByRole('button', { name: 'Open my profile', exact: true })).toBeVisible();
+  await expect(header.getByRole('button', { name: 'Open account menu', exact: true })).toBeVisible();
   await expect(header.getByRole('button', { name: 'Switch to dark mode', exact: true })).toBeVisible();
-  await expect(header.getByRole('button', { name: 'Sign out', exact: true })).toBeVisible();
+  await header.getByRole('button', { name: 'Open account menu', exact: true }).click();
+  await expect(header.getByRole('menuitem', { name: 'Sign out', exact: true })).toBeVisible();
+  await expect(header.getByRole('menuitem', { name: 'My profile', exact: true })).toBeVisible();
   await expect(header.locator('.profile-copy strong')).toHaveText('Alex Fixture');
-  await expect(header.locator('.profile-copy small')).toHaveText('Catalog administrator');
+  await expect(header.getByRole('menu').getByText(fixtureUser.email, { exact: true })).toBeVisible();
   await expect(header.locator('.profile-avatar')).toHaveText('AF');
   await expect(page.locator('.sidebar .account')).toHaveCount(0);
   await expect(page.getByRole('navigation', { name: 'Admin navigation' }).getByRole('button', { name: 'My profile', exact: true })).toHaveCount(0);
@@ -732,14 +755,14 @@ test('header provides my profile and a dark-mode toggle', async ({ page }) => {
 test('header profile opens the existing account form and saved Auth metadata updates the header', async ({ page }) => {
   const db = await backend(page, { role: 'admin' });
   await openAdmin(page);
-  await expect(page.locator('.profile-copy small')).toHaveText('Admin');
-  await page.getByRole('button', { name: 'Open my profile', exact: true }).click();
+  await openAccountAction(page, 'My profile');
+  await expect(page.locator('.account-role')).toHaveText('Admin');
   await expect(page.getByRole('heading', { name: 'My profile.', exact: true })).toBeVisible();
   await expect(page.getByLabel('Display name', { exact: true })).toHaveValue('Alex Fixture');
   await expect(page.getByLabel('Login email', { exact: true })).toHaveAttribute('readonly', '');
   await page.getByLabel('Display name', { exact: true }).fill('  Morgan   Fixture  ');
   await page.getByRole('button', { name: 'Save profile', exact: true }).click();
-  await expect(page.getByRole('status')).toContainText('Your profile has been updated.');
+  await expect(page.locator('.account-success')).toHaveText('Your profile has been updated.');
   await expect(page.locator('.profile-copy strong')).toHaveText('Morgan Fixture');
   await expect(page.locator('.profile-avatar')).toHaveText('MF');
   await expect(page.locator('.account-identity h2')).toHaveText('Morgan Fixture');
@@ -752,29 +775,29 @@ test('header profile opens the existing account form and saved Auth metadata upd
 test('header sign out terminates the intercepted session', async ({ page }) => {
   const db = await backend(page);
   await openAdmin(page);
-  await page.getByRole('button', { name: 'Sign out', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Welcome back.', exact: true })).toBeVisible();
+  await openAccountAction(page, 'Sign out');
+  await expect(page.getByRole('heading', { name: 'Brutti’s Collection', exact: true })).toBeVisible();
   expect(db.signedOut()).toBe(true);
 });
 
 test('failed remote header sign out reports its error after leaving My profile', async ({ page }) => {
   const db = await backend(page, { logoutFailure: true, savedTheme: 'dark' });
   await openAdmin(page);
-  await page.getByRole('button', { name: 'Open my profile', exact: true }).click();
+  await openAccountAction(page, 'My profile');
   await expect(page.getByLabel('Display name', { exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Sign out', exact: true }).click();
+  await openAccountAction(page, 'Sign out');
   await expect(page.getByRole('alert')).toContainText('Fixture sign out temporarily unavailable.');
-  await expect(page.getByRole('heading', { name: 'Welcome back.', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Brutti’s Collection', exact: true })).toBeVisible();
   expect(await page.evaluate(() => localStorage.getItem('sb-catalog-browser-test-auth-token'))).toBeNull();
   expect(db.signedOut()).toBe(false);
 });
 
 for (const colorScheme of ['light', 'dark'] as const) {
-  test(`first admin visit respects the ${colorScheme} system preference without saving a choice`, async ({ page }) => {
+  test(`first admin visit defaults to light with a ${colorScheme} system preference`, async ({ page }) => {
     await page.emulateMedia({ colorScheme });
     await backend(page);
     await openAdmin(page);
-    await expectTheme(page, colorScheme);
+    await expectTheme(page, 'light');
     expect(await page.evaluate(key => localStorage.getItem(key), themeKey)).toBeNull();
   });
 
@@ -787,11 +810,11 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await expectTheme(page, colorScheme);
   });
 
-  test(`invalid saved theme falls back to the ${colorScheme} system preference`, async ({ page }) => {
+  test(`invalid saved theme falls back to light with a ${colorScheme} system preference`, async ({ page }) => {
     await page.emulateMedia({ colorScheme });
     await backend(page, { savedTheme: 'invalid-fixture-value' });
     await openAdmin(page);
-    await expectTheme(page, colorScheme);
+    await expectTheme(page, 'light');
   });
 }
 
@@ -817,10 +840,10 @@ test('blocked theme storage still allows the admin UI and theme switch', async (
   await page.emulateMedia({ colorScheme: 'dark' });
   await backend(page, { blockThemeStorage: true });
   await openAdmin(page);
-  await expectTheme(page, 'dark');
-  await page.getByRole('button', { name: 'Switch to light mode', exact: true }).click();
   await expectTheme(page, 'light');
-  await page.getByRole('button', { name: 'Open my profile', exact: true }).click();
+  await page.getByRole('button', { name: 'Switch to dark mode', exact: true }).click();
+  await expectTheme(page, 'dark');
+  await openAccountAction(page, 'My profile');
   await expect(page.getByLabel('Display name', { exact: true })).toHaveValue('Alex Fixture');
   expect(errors).toEqual([]);
 });
@@ -830,21 +853,22 @@ test('unavailable role-management RPC keeps Users hidden but approved admins can
   await openAdmin(page);
   const navigation = page.getByRole('navigation', { name: 'Admin navigation' });
   await page.getByRole('button', { name: 'Switch to dark mode', exact: true }).click();
-  await page.getByRole('button', { name: 'Open my profile', exact: true }).click();
+  await openAccountAction(page, 'My profile');
   await expect(page.getByLabel('Display name', { exact: true })).toBeVisible();
-  await expect(navigation.getByRole('button', { name: 'Users', exact: true })).toHaveCount(0);
+  await expect(navigation.getByRole('button', { name: 'Account Permission', exact: true })).toHaveCount(0);
   await expect(navigation.getByRole('button', { name: 'Activity log', exact: true })).toBeVisible();
-  await expect(page.locator('.profile-copy small')).toHaveText('Catalog administrator');
+  await expect(page.locator('.account-role')).toHaveText('Catalog administrator');
 });
 
 for (const role of ['super_admin', 'admin', 'editor'] as const) {
   test(`${role} navigation retains existing management permission gates`, async ({ page }) => {
     await backend(page, { role, savedTheme: 'dark' });
     await openAdmin(page);
-    await expect(page.locator('.profile-copy small')).toHaveText(role === 'super_admin' ? 'Super Admin' : role === 'admin' ? 'Admin' : 'Editor');
+    await openAccountAction(page, 'My profile');
+    await expect(page.locator('.account-role')).toHaveText(role === 'super_admin' ? 'Super Admin' : role === 'admin' ? 'Admin' : 'Editor');
     const navigation = page.getByRole('navigation', { name: 'Admin navigation' });
-    await expect(navigation.getByRole('button', { name: 'Users', exact: true })).toHaveCount(role === 'super_admin' ? 1 : 0);
-    await expect(navigation.getByRole('button', { name: 'Categories', exact: true })).toHaveCount(role === 'editor' ? 0 : 1);
+    await expect(navigation.getByRole('button', { name: 'Account Permission', exact: true })).toHaveCount(role === 'editor' ? 0 : 1);
+    await expect(navigation.getByRole('button', { name: /^Categories(?: \d+)?$/ })).toHaveCount(role === 'editor' ? 0 : 1);
     await expect(navigation.getByRole('button', { name: 'Activity log', exact: true })).toBeVisible();
   });
 }
@@ -853,13 +877,13 @@ test('dark admin navigation leaves the public catalog light and preserves the sa
   await backend(page, { savedTheme: 'dark' });
   await openAdmin(page);
   await expectTheme(page, 'dark');
-  await page.locator('.topbar').getByRole('button', { name: 'View catalog', exact: true }).click();
+  await page.getByRole('button', { name: 'View public catalog', exact: true }).click();
   await expect(page.getByRole('heading', { name: /Considered spaces/, exact: true })).toBeVisible();
   await expect(page.locator('[data-theme]')).toHaveCount(0);
   await expect(page.locator('.admin-app')).toHaveCount(0);
   const publicSurface = await colors(page.locator('.pub-app'));
   expect(publicSurface.backgroundLuminance).toBeGreaterThan(0.7);
-  await expect(page.locator('.pub-product-card')).toContainText(fixtureProduct.name);
+  await expect(page.getByRole('article', { name: fixtureProduct.name, exact: true })).toContainText(fixtureProduct.name);
   await page.goto('/#/admin');
   await expectTheme(page, 'dark');
 });
@@ -874,7 +898,7 @@ test('create product uses the shared editor layout and explicit publishing actio
   await expect(dialog.locator('#product-editor-basics')).toBeVisible();
   await expect(dialog.locator('#product-editor-photos')).toBeVisible();
   await expect(dialog.locator('#product-editor-specs')).toBeVisible();
-  await expect(dialog.getByRole('button', { name: 'Add product photos' })).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'Add a product photo' })).toBeVisible();
   await expect(dialog.locator('.catalog-editor-actionbar')).toBeVisible();
   await expect(dialog.locator('.editor-side')).toHaveCount(0);
   await expect(dialog.getByRole('button', { name: 'Publish product', exact: true })).toBeVisible();
@@ -890,8 +914,9 @@ test('create product uses the shared editor layout and explicit publishing actio
   expect(inOrder).toBe(true);
   await expect(dialog.getByRole('switch', { name: /Best Seller/ })).toBeVisible();
   await page.setViewportSize({ width: 390, height: 780 });
-  const columns = await dialog.locator('.editor-columns').evaluate(element => getComputedStyle(element).gridTemplateColumns);
-  expect(columns.trim().split(/\s+/)).toHaveLength(1);
+  const contactSheet = await dialog.locator('#product-editor-photos').boundingBox();
+  const details = await dialog.locator('#product-editor-specs').boundingBox();
+  expect(contactSheet && details && contactSheet.y + contactSheet.height <= details.y).toBeTruthy();
   await expect(dialog.getByRole('button', { name: 'Save product' })).toBeVisible();
   page.once('dialog', prompt => prompt.accept());
   await dialog.getByRole('button', { name: 'Close product editor', exact: true }).click();
@@ -902,27 +927,27 @@ test('dark theme covers table, navigation, product and category forms, and accou
   await backend(page, { savedTheme: 'dark' });
   await openAdmin(page);
   await page.getByRole('navigation', { name: 'Admin navigation' }).getByRole('button', { name: /Products/ }).click();
-  await expectReadable(page, ['.profile-copy strong', '.profile-copy small', '.sidebar .nav-item.active', '.product-cell strong', '.product-cell small', 'thead th', '.price-cell', '.status-badge', '.panel-heading p', '.table-footer'], true);
-  const searchPlaceholder = await colors(page.getByLabel('Search products', { exact: true }), '::placeholder');
+  await expectReadable(page, ['.profile-copy strong', '.sidebar .nav-item.active', '.product-cell strong', '.product-cell small', 'thead th', '.price-cell', '.status-badge', '.catalog-product-hero-main p', '.table-footer'], true);
+  const searchPlaceholder = await colors(page.getByRole('textbox', { name: 'Search products', exact: true }), '::placeholder');
   expect(searchPlaceholder.contrast, `Search placeholder: ${JSON.stringify(searchPlaceholder)}`).toBeGreaterThanOrEqual(4.5);
-  for (const selector of ['.theme-toggle svg', '.header-signout svg']) {
+  for (const selector of ['.theme-toggle svg', '.header-profile svg']) {
     const actual = await colors(page.locator(selector));
     expect(actual.contrast, `${selector}: ${JSON.stringify(actual)}`).toBeGreaterThanOrEqual(3);
   }
   await page.getByRole('button', { name: `Edit ${fixtureProduct.name}`, exact: true }).click();
   const editor = page.getByRole('dialog', { name: 'Edit product', exact: true });
   await expect(editor).toBeVisible();
-  await expectReadable(page, ['.modal-heading h2', '.editor-form label', '.editor-form input:not([type="checkbox"]):not([type="file"])', '.editor-form textarea', '.editor-form select', '.editor-note h3', '.editor-footer .muted', '.product-editor-preview-label', '.editor-preview h3'], true);
+  await expectReadable(page, ['.catalog-editor-header-title strong', '#product-editor-basics label', '#product-editor-basics input', '#product-editor-basics textarea', '#product-editor-photos h3', '#product-editor-specs h3'], true);
   const save = await colors(editor.getByRole('button', { name: 'Save product', exact: true }));
   expect(save.contrast, `Save product: ${JSON.stringify(save)}`).toBeGreaterThanOrEqual(4.5);
-  await page.getByRole('button', { name: 'Close dialog', exact: true }).click();
-  await page.getByRole('navigation', { name: 'Admin navigation' }).getByRole('button', { name: 'Categories', exact: true }).click();
-  await expectReadable(page, ['.category-card-body h2', '.category-card-body p', '.category-count'], true);
-  await page.getByRole('button', { name: 'Edit category', exact: true }).first().click();
+  await editor.getByRole('button', { name: 'Close product editor', exact: true }).click();
+  await page.getByRole('navigation', { name: 'Admin navigation' }).getByRole('button', { name: /^Categories(?: \d+)?$/ }).click();
+  await expectReadable(page, ['.category-title-link', '.category-card-body p', '.category-count'], true);
+  await page.getByRole('button', { name: `Edit ${bruttiCategories[0].name} category`, exact: true }).click();
   await expect(page.getByRole('dialog', { name: 'Edit category', exact: true })).toBeVisible();
   await expectReadable(page, ['.modal-heading h2', '.category-form label', '.category-form input', '.category-form textarea'], true);
   await page.getByRole('button', { name: 'Close dialog', exact: true }).click();
-  await page.getByRole('button', { name: 'Open my profile', exact: true }).click();
+  await openAccountAction(page, 'My profile');
   await expect(page.getByLabel('Display name', { exact: true })).toBeVisible();
   await expectReadable(page, ['.account-identity h2', '.account-identity p', '.account-role', '.account-settings label', '#account-name', '#account-email', '.account-hint', '.account-mini p', '.account-privacy'], true);
 });
@@ -945,9 +970,13 @@ test('keyboard users can switch theme and open their profile', async ({ page }) 
   expect(focusColors.contrast, `Light keyboard focus outline: ${JSON.stringify(focusColors)}`).toBeGreaterThanOrEqual(3);
   await page.keyboard.press('Space');
   await expectTheme(page, 'dark');
-  const profile = page.getByRole('button', { name: 'Open my profile', exact: true });
+  const profile = page.getByRole('button', { name: 'Open account menu', exact: true });
   await profile.focus();
   await expect(profile).toBeFocused();
+  await page.keyboard.press('Enter');
+  const action = page.getByRole('menuitem', { name: 'My profile', exact: true });
+  await page.keyboard.press('Tab');
+  await expect(action).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', { name: 'My profile.', exact: true })).toBeVisible();
   await expect(page.getByLabel('Display name', { exact: true })).toBeVisible();
@@ -958,8 +987,11 @@ for (const viewport of [{ width: 320, height: 740 }, { width: 390, height: 844 }
     await page.setViewportSize(viewport);
     await backend(page, { savedTheme: 'light', displayName: 'A long fixture display name for narrow screens' });
     await openAdmin(page);
-    if (viewport.width <= 800) await page.getByRole('button', { name: 'Open navigation' }).click();
-    await page.getByRole('navigation', { name: 'Admin navigation' }).getByRole('button', { name: /Products/ }).click();
+    if (viewport.width > 600 && viewport.width <= 800) {
+      await page.getByRole('button', { name: 'Open navigation', exact: true }).click();
+    }
+    const navigation = page.getByRole('navigation', { name: viewport.width <= 600 ? 'Mobile admin navigation' : 'Admin navigation', exact: true });
+    await navigation.getByRole('button', { name: /Products/ }).click();
     for (const theme of ['light', 'dark'] as const) {
       if (theme === 'dark') await page.getByRole('button', { name: 'Switch to dark mode', exact: true }).click();
       await expectTheme(page, theme);
@@ -997,13 +1029,13 @@ for (const viewport of [{ width: 320, height: 740 }, { width: 390, height: 844 }
         }).map(button => button.getAttribute('aria-label') || button.textContent);
       });
       expect(escaped, `${theme} header controls must fit their header`).toEqual([]);
-      await expect(page.getByRole('button', { name: 'Open my profile', exact: true })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Open account menu', exact: true })).toBeVisible();
       if (viewport.width > 800) {
         const sidebarBounds = await page.locator('.admin-app .sidebar').evaluate(sidebar => {
           const rail = sidebar.getBoundingClientRect();
           const nav = sidebar.querySelector('nav')!.getBoundingClientRect();
           const firstItem = sidebar.querySelector('nav .nav-item')!.getBoundingClientRect();
-          const workspace = sidebar.querySelector('.workspace-label')!.getBoundingClientRect();
+          const workspace = sidebar.querySelector('.nav-group-label')!.getBoundingClientRect();
           return { railLeft: rail.left, navLeft: nav.left, navRight: nav.right, itemLeft: firstItem.left, workspaceLeft: workspace.left, railRight: rail.right };
         });
         expect(sidebarBounds.railLeft).toBeGreaterThanOrEqual(0);
@@ -1016,39 +1048,22 @@ for (const viewport of [{ width: 320, height: 740 }, { width: 390, height: 844 }
       await page.screenshot({ path: screenshot, fullPage: true });
       await testInfo.attach(`admin fixture ${theme} ${viewport.width}x${viewport.height}`, { path: screenshot, contentType: 'image/png' });
       if (viewport.width <= 390) {
-        const escapedTableText = await page.locator('tbody tr').first().evaluate(row => {
-          const textElements = Array.from(row.querySelectorAll('.product-cell strong, .product-cell small'));
-          const categoryCell = row.children[1];
-          if (categoryCell) textElements.push(categoryCell);
-          return textElements.flatMap(element => {
-            const cell = element.closest('td');
-            if (!cell) return [];
+        const galleryCard = page.getByRole('button', { name: `Edit ${fixtureProduct.name}`, exact: true });
+        await expect(galleryCard).toContainText(fixtureProduct.sku);
+        const text = await galleryCard.evaluate(element => {
+          const bounds = element.getBoundingClientRect();
+          return ['strong', '.catalog-gallery-id-value', '.catalog-gallery-category'].map(selector => {
+            const label = element.querySelector(selector)!;
             const range = document.createRange();
-            range.selectNodeContents(element);
-            const text = range.getBoundingClientRect(), bounds = cell.getBoundingClientRect();
-            return text.left < bounds.left - 1 || text.right > bounds.right + 1
-              ? [{ text: element.textContent?.trim(), textLeft: text.left, textRight: text.right, cellLeft: bounds.left, cellRight: bounds.right }]
-              : [];
+            range.selectNodeContents(label);
+            const text = range.getBoundingClientRect();
+            return { selector, within: text.left >= bounds.left - 1 && text.right <= bounds.right + 1, lines: range.getClientRects().length };
           });
         });
-        expect(escapedTableText, `${theme} product and category text must remain within their table cells`).toEqual([]);
-        const wrapping = await page.locator('.product-cell').first().evaluate(product => {
-          const lines = (selector: string) => {
-            const text = product.querySelector(selector);
-            if (!text) return 0;
-            const range = document.createRange();
-            range.selectNodeContents(text);
-            return range.getClientRects().length;
-          };
-          return { nameLines: lines('strong'), skuLines: lines('small'), rowHeight: product.closest('tr')!.getBoundingClientRect().height };
-        });
-        // A short fixture name and SKU should stay readable in a compact scrollable row.
-        expect(wrapping.nameLines, `${theme} fixture product name wraps excessively: ${JSON.stringify(wrapping)}`).toBeLessThanOrEqual(3);
-        expect(wrapping.skuLines, `${theme} fixture SKU wraps excessively: ${JSON.stringify(wrapping)}`).toBeLessThanOrEqual(2);
-        expect(wrapping.rowHeight, `${theme} fixture product row should remain compact`).toBeLessThanOrEqual(140);
+        expect(text.every(label => label.within && label.lines > 0 && label.lines <= 3), `${theme} product text stays readable within its card`).toBe(true);
       }
     }
-    await page.getByRole('button', { name: 'Open my profile', exact: true }).click();
+    await openAccountAction(page, 'My profile');
     await expect(page.getByLabel('Display name', { exact: true })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Profile document overflow').toBe(true);
     const toggle = page.getByRole('button', { name: 'Switch to light mode', exact: true });

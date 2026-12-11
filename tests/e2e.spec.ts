@@ -37,18 +37,16 @@ test("catalog admin requires actual authentication and never shows unsecured dem
   await expect(page.getByRole("button", { name: "Add product" })).toHaveCount(0);
 });
 
-test("Brutti staff portal keeps the official brand and responsive kiosk login", async ({ page }) => {
+test("Brutti staff portal keeps the official brand and responsive login", async ({ page }) => {
   await page.goto("/#/admin");
   await expect(page.locator(".brutti-login-redesign")).toBeVisible();
   await expect(page.getByRole("img", { name: "Brutti official logo" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Brutti’s Collection" })).toBeVisible();
-  await expect(page.locator(".catalog-login-story")).toBeVisible();
-  await expect(page.locator(".catalog-login-story-copy")).toContainText("Crafted with care.");
   await expect(page.getByRole("button", { name: "Go to collection" })).toBeVisible();
-  const photo = await page.locator(".catalog-login-story").evaluate(el => getComputedStyle(el).backgroundImage);
-  expect(photo).toContain("reference/kiosk.jpg");
+  await expect(page.getByLabel("Email", { exact: true })).toBeVisible();
+  await expect(page.getByLabel("Password", { exact: true })).toBeVisible();
   await page.setViewportSize({ width: 390, height: 844 });
-  await expect(page.locator(".catalog-login-story")).toBeVisible();
+  await expect(page.getByRole("img", { name: "Brutti official logo" })).toBeVisible();
   await expect(page.getByLabel("Email", { exact: true })).toBeVisible();
   await expect(page.getByLabel("Password", { exact: true })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -110,6 +108,8 @@ test("reset email uses the same access card and does not disclose account existe
 test("invite callback sets a verified user's password without granting admin membership", async ({ page }) => {
   const user = { id: "11111111-1111-4111-8111-111111111111", aud: "authenticated", role: "authenticated", email: "invited@example.test", app_metadata: {}, user_metadata: {}, created_at: "2026-10-13T00:00:00Z" };
   let updates = 0;
+  let completions = 0;
+  let logouts = 0;
   await page.route(api, async route => {
     const url = route.request().url();
     if (url.includes("/auth/v1/user")) {
@@ -119,6 +119,9 @@ test("invite callback sets a verified user's password without granting admin mem
       }
       await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(user) });
     } else {
+      if (url.includes("/rpc/catalog_mark_password_ready")) completions++;
+      if (url.includes("/auth/v1/logout")) logouts++;
+      if (url.includes("/catalog_admins")) expect(route.request().method()).toBe("GET");
       await route.fulfill({ status: 200, contentType: "application/json", body: url.includes("catalog_admins") ? "null" : "[]" });
     }
   });
@@ -131,7 +134,10 @@ test("invite callback sets a verified user's password without granting admin mem
   expect(updates).toBe(0);
   await page.getByLabel("Confirm password", { exact: true }).fill("new-invite-password");
   await page.getByRole("button", { name: "Save password" }).click();
-  await expect(page.getByRole("heading", { name: "Access restricted." })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Sign in", exact: true })).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem("sb-catalog-browser-test-auth-token"))).toBeNull();
+  expect(completions).toBe(1);
+  expect(logouts).toBe(1);
   await expect(page.getByRole("button", { name: "Add product" })).toHaveCount(0);
   expect(updates).toBe(1);
 });

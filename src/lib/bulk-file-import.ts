@@ -1,6 +1,7 @@
 import type { Category, Product } from "./types";
 
-export const normalizeImportKey = (value: string) => value.normalize("NFKC").trim().replace(/\s+/g, " ").toLowerCase();
+export const normalizeImportKey = (value: string) => canonicalImportText(value).toLowerCase();
+const canonicalImportText = (value: string) => value.normalize("NFKC").trim().replace(/\s+/g, " ");
 const fieldKey = (value: string) => normalizeImportKey(value).replace(/[ _-]/g, "");
 type Raw = Record<string, unknown>;
 export type ImportRow = { source: string; product?: Product; problem?: string; duplicate?: string };
@@ -61,13 +62,13 @@ export function parseImportText(filename: string, content: string): Raw[] {
   throw new Error("This format is not yet supported for structured product import.");
 }
 
-export function duplicateProduct(product: Product, existing: Product[]): string | undefined {
+export function duplicateProduct(product: Product, existing: readonly Pick<Product, "name" | "sku" | "status">[]): string | undefined {
   const sku = normalizeImportKey(product.sku), name = normalizeImportKey(product.name);
   const hit = existing.find(p => normalizeImportKey(p.sku) === sku || normalizeImportKey(p.name) === name);
   return hit ? hit.name + " (" + hit.sku + ") — " + hit.status : undefined;
 }
 
-export function mapImportRecord(raw: Raw, categories: Category[]): Product {
+export function mapImportRecord(raw: Raw, categories: readonly Category[]): Product {
   const row = new Map<string, unknown>();
   for (const [key,value] of Object.entries(raw)) {
     const normalized = fieldKey(key);
@@ -83,13 +84,13 @@ export function mapImportRecord(raw: Raw, categories: Category[]): Product {
   };
   const number = (...keys: string[]) => {
     const v = read(...keys);
-    if (v === undefined) return null;
+    if (v === undefined || (typeof v === "string" && !v.trim())) return null;
     if (typeof v !== "number" && typeof v !== "string") throw new Error("Invalid " + keys[0]);
     const n = Number(v);
     if (!Number.isFinite(n) || n < 0) throw new Error("Invalid " + keys[0]);
     return n;
   };
-  const name = str("name","productname"), sku = str("sku","productid").toUpperCase();
+  const name = str("name","productname"), sku = canonicalImportText(str("sku","productid")).toUpperCase();
   if (!name || !sku) throw new Error("Product name and SKU/Product ID are required.");
   const category = str("categoryid","category");
   const matches = categories.filter(c=>normalizeImportKey(c.id)===normalizeImportKey(category) || normalizeImportKey(c.name)===normalizeImportKey(category));

@@ -2,12 +2,14 @@ import { useState } from "react";
 import { AlertTriangle, FileArchive, FileUp, LoaderCircle, ShieldCheck } from "lucide-react";
 import Modal from "./Modal";
 import CataloguePhotoImport from "./CataloguePhotoImport";
-import { loadCatalog, saveProduct, validateProduct } from "../lib/catalog";
+import { insertImportedDraft, loadImportProducts, validateProduct } from "../lib/catalog";
+import type { Category } from "../lib/types";
 import type { PhotoImportResult } from "../lib/catalogue-photo-import";
 import { duplicateProduct, mapImportRecord, parseImportText, type ImportRow } from "../lib/bulk-file-import";
 import "./catalogue-photo-import.css";
 
-export default function BulkFileImport({ onClose, onDone, onProductsDone }: {
+export default function BulkFileImport({ categories, onClose, onDone, onProductsDone }: {
+  categories: readonly Category[];
   onClose: () => void;
   onDone: (result: PhotoImportResult) => Promise<void>;
   onProductsDone: () => Promise<void>;
@@ -24,8 +26,7 @@ export default function BulkFileImport({ onClose, onDone, onProductsDone }: {
     if (busy || !files.length) return;
     setBusy(true); setRows([]); setNotice(""); setComplete(false);
     try {
-      const data = await loadCatalog("staff");
-      const seen = [...data.products];
+      const seen = await loadImportProducts();
       const next: ImportRow[] = [];
       let count = 0;
       for (const file of files) {
@@ -38,7 +39,7 @@ export default function BulkFileImport({ onClose, onDone, onProductsDone }: {
           records.forEach((raw, i) => {
             const source = file.name + " #" + (i+1);
             try {
-              const product = mapImportRecord(raw, data.categories);
+              const product = mapImportRecord(raw, categories);
               validateProduct(product);
               const duplicate = duplicateProduct(product, seen);
               next.push({ source, product, duplicate });
@@ -67,11 +68,13 @@ export default function BulkFileImport({ onClose, onDone, onProductsDone }: {
         const product = row.product;
         try {
           // Re-read live staff catalog immediately before each write. Existing IDs are never reused.
-          const current = await loadCatalog("staff");
-          const duplicate = duplicateProduct(product, current.products);
+          const duplicate = duplicateProduct(product, await loadImportProducts());
           if (duplicate) { skipped++; results.push({ ...row, duplicate }); continue; }
-          if (!current.categories.some(c => c.id === product.categoryId)) throw new Error("Category no longer exists.");
-          await saveProduct(product);
+          if (await insertImportedDraft(product) === "duplicate-sku") {
+            skipped++;
+            results.push({ ...row, duplicate: product.sku + " was claimed by another save" });
+            continue;
+          }
           added++;
           results.push({ ...row, problem: "Saved as Draft" });
         } catch (e) {

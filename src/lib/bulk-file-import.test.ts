@@ -22,6 +22,12 @@ describe("bulk file import", () => {
     expect(duplicateProduct({ ...product, name: " OAK  CHAIR ", sku: "C-002" }, [product])).toContain("C-001");
     expect(duplicateProduct({ ...product, name: "Different", sku: "C-003" }, [product])).toBeUndefined();
   });
+  it("canonicalizes imported SKUs before persistence and preserves unknown measurements", () => {
+    const product = mapImportRecord({ ...raw, sku: "  ｃ　 ００１ ", width: " ", price: " " }, categories);
+    expect(product).toMatchObject({ sku: "C 001", width: 0, price: null });
+    expect(duplicateProduct(product, [mapImportRecord({ ...raw, name: "Oak Bench", sku: "C 001" }, categories)])).toContain("Oak Bench");
+  });
+
   it("rejects absent identifiers and unknown categories", () => {
     expect(() => mapImportRecord({ ...raw, sku: "" }, categories)).toThrow();
     expect(() => mapImportRecord({ ...raw, category: "Unknown" }, categories)).toThrow();
