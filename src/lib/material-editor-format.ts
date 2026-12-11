@@ -22,7 +22,7 @@ export function toggleMaterialInline(
   if (from === to) {
     // A formatting click with a caret (no selection) uses the current word.
     // At an empty line, insert replaceable sample text instead of a dead action.
-    const isWord = (char: string) => Boolean(char && /[^\s,.;:!?()\[\]{}]/.test(char));
+    const isWord = (char: string) => Boolean(char && /[^\s,.;:!?()[\]{}]/.test(char));
     while (from > 0 && isWord(value[from - 1])) from--;
     while (to < value.length && isWord(value[to])) to++;
     if (from === to) {
