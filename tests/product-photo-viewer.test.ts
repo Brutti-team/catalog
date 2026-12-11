@@ -23,7 +23,7 @@ it('shows existing product photo angles without requiring a 3D upload', () => {
   expect(html).toContain('not a reconstructed 3D model');
 });
 
-it('keeps image-based view available even when native model uploads are disabled', () => {
+it('blocks native model uploads when storage is disabled', () => {
   const html = renderToStaticMarkup(createElement(ProductModelEditor, {
     productName: 'Test chair',
     productId: '90000000-0000-4000-8000-000000000001',
@@ -36,12 +36,12 @@ it('keeps image-based view available even when native model uploads are disabled
     onChange: () => {},
     onPending: () => {},
   }));
-  expect(html).toContain('Real 3D model');
-  expect(html).toContain('3D model storage is not enabled');
-  expect(html).not.toContain('Choose model files');
+  expect(html).toContain('3D model upload is not available for this catalog.');
+  expect(html).not.toContain('Choose 3D file');
+  expect(html).not.toContain('type="file"');
 });
 
-it('retains true 3D upload as an optional advanced control', () => {
+it('offers the direct 3D upload control when storage is enabled', () => {
   const html = renderToStaticMarkup(createElement(ProductModelEditor, {
     productName: 'Test chair',
     productId: '90000000-0000-4000-8000-000000000001',
@@ -54,10 +54,13 @@ it('retains true 3D upload as an optional advanced control', () => {
     onChange: () => {},
     onPending: () => {},
   }));
-  expect(html).toContain('Real 3D model');
-  expect(html).toContain('Save this product as a draft first');
-  expect(html).toContain('Or upload an existing 3D model file');
-  expect(html).toContain('Choose model files');
+  expect(html).toContain('Upload 3D model');
+  expect(html).toContain('Choose 3D file');
+  expect(html).toContain('type="file"');
+  expect(html).toContain('.glb');
+  expect(html).toContain('.obj');
+  expect(html).toContain('Max 50 MB');
+  expect(html).not.toContain('Save this product as a draft first');
 });
 
 it('rejects unsaved product photos before AI 3D generation', () => {

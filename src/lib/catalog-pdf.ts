@@ -18,7 +18,7 @@ function lines(ctx:CanvasRenderingContext2D, value:string, width:number, size:nu
     let line="";
     for(const word of paragraph.split(/\s+/).filter(Boolean)) {
       if(ctx.measureText(word).width>width) {
-        if(line) {result.push(line);line="";}
+        if(line) result.push(line);
         let chunk="";
         for(const character of word) {
           if(chunk && ctx.measureText(chunk+character).width>width) {result.push(chunk);chunk="";}
@@ -147,7 +147,7 @@ function header(ctx:CanvasRenderingContext2D,label:string,logo?:HTMLImageElement
 function plainMaterials(value:string) {
   const doc=new DOMParser().parseFromString(value,"text/html");
   doc.querySelectorAll("br").forEach(el=>el.replaceWith("\n"));
-  doc.querySelectorAll("li").forEach(el=>{if(!/^\s*[•\-]/.test(el.textContent||""))el.prepend("• ");el.append("\n");});
+  doc.querySelectorAll("li").forEach(el=>{if(!/^\s*[•-]/.test(el.textContent||""))el.prepend("• ");el.append("\n");});
   doc.querySelectorAll("p,div").forEach(el=>el.append("\n"));
   return (doc.body.textContent||"").replace(/\*\*|__|==/g,"").replace(/\*([^*\n]+)\*/g,"$1").trim();
 }
@@ -436,7 +436,7 @@ export async function generateCatalogPdf(products:Product[],categories:Category[
   let missing=0;
   const push=async(canvas:HTMLCanvasElement,links?:PdfLink[],lossless=false)=>{
     try { abortCheck(signal);const page=lossless?await losslessCover(canvas):await jpeg(canvas,links);abortCheck(signal);pages.push(page); }
-    catch(error) { abortCheck(signal);console.error("[Catalogue PDF] Page encoding failed",{page:pages.length+1},error);throw new Error("PDF page rendering failed at page "+(pages.length+1)+". Refresh the page and retry."); }
+    catch(error) { abortCheck(signal);console.error("[Catalogue PDF] Page encoding failed",{page:pages.length+1},error);throw new Error("PDF page rendering failed at page "+(pages.length+1)+". Refresh the page and retry.", { cause: error }); }
     finally {canvas.width=1;canvas.height=1;}
     onProgress(25+Math.floor(pages.length/total*74),100);
     await new Promise<void>(resolve=>window.setTimeout(resolve,0));
@@ -452,7 +452,7 @@ export async function generateCatalogPdf(products:Product[],categories:Category[
         try { img=await photo(url,20000,signal,undefined,undefined,true); } catch(error) {
           abortCheck(signal);
           console.error("[Catalogue PDF] Original cover unavailable",url,error);
-          throw new Error("The original catalogue cover could not be loaded. Refresh the page and try again.");
+          throw new Error("The original catalogue cover could not be loaded. Refresh the page and try again.", { cause: error });
         }
       }
       ctx.fillStyle="#fff";ctx.fillRect(0,0,PW,PH);fit(ctx,img,0,0,PW,PH);await push(canvas,undefined,url===IMPACT_FRONT);

@@ -26,7 +26,6 @@ import {
   Copy,
   Archive,
   Trash2,
-  ChevronRight,
   ArrowRight,
   ArrowLeft,
   Menu,
@@ -92,7 +91,7 @@ import { useAdminTheme } from "./lib/admin-theme";
 const ProductEditor = lazy(() => import("./components/ProductEditor"));
 const PublicCatalog = lazy(() => import("./components/PublicCatalog"));
 const AccountCenter = lazy(() => import("./components/AccountCenter"));
-const CataloguePhotoImport = lazy(() => import("./components/CataloguePhotoImport"));
+const BulkFileImport = lazy(() => import("./components/BulkFileImport"));
 const AlbumLibrary = lazy(() => import("./components/AlbumLibrary"));
 const deferredModuleFallback = <div role="status" aria-live="polite" style={{ padding: "24px", textAlign: "center", color: "inherit" }}>Loading…</div>;
 
@@ -424,11 +423,11 @@ export default function App() {
       }
     }
   }, []);
-  const refreshAuth = useCallback((force = false): Promise<void> => {
+  const refreshAuth = useCallback((force = false, background = false): Promise<void> => {
     if (!force && authInFlight.current) return authInFlight.current;
     const request = ++authRequest.current;
     const run = async () => {
-    setAuthLoading(true);
+    if (!background) setAuthLoading(true);
     setAuthError(null);
     try {
       const a = await getAuthState();
@@ -471,7 +470,8 @@ export default function App() {
       // Supabase can re-emit SIGNED_IN when tabs gain focus. Explicit login
       // verifies the session below; do not restart the verification spinner.
       if (event === "INITIAL_SESSION" || event === "SIGNED_IN" || event === "TOKEN_REFRESHED") return;
-      void refreshAuth(true);
+      // Metadata edits should refresh access without unmounting the account form.
+      void refreshAuth(true, event === "USER_UPDATED");
     });
     return unsub;
   }, [refreshAuth]);
@@ -1119,10 +1119,10 @@ export default function App() {
                     <Plus size={17} aria-hidden="true" /> Add product
                   </button>
                   <button type="button" className="catalog-products-bulk-import-button"
-                    aria-label="Bulk import photos"
+                    aria-label="Bulk import files"
                     disabled={loading || busy}
                     onClick={() => setPhotoImportOpen(true)}>
-                    <Images size={17} aria-hidden="true" /> Bulk import photos
+                    <Images size={17} aria-hidden="true" /> Bulk import files
                   </button>
                 </div>
               </div>
@@ -1703,8 +1703,10 @@ export default function App() {
         disabled={loading || publishedCount === 0} openRef={staffPdfRef} hideTrigger staffPreview />
       {photoImportOpen && (
         <Suspense fallback={deferredModuleFallback}>
-        <CataloguePhotoImport
+        <BulkFileImport
+          categories={data.categories}
           onClose={() => setPhotoImportOpen(false)}
+          onProductsDone={async () => { await refresh(true); }}
           onDone={async ({ ready, total, attached, skipped }) => {
             await refresh(true);
             setToast(`Upload completed: ${ready}/${total} photos ready · ${attached} newly attached, ${skipped} already linked.`);

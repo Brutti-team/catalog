@@ -5,7 +5,7 @@ export async function prepareCustomerCatalogue(products:Product[],categories:Cat
   signal?.throwIfAborted();
   let generateCatalogPdf: typeof import("./catalog-pdf").generateCatalogPdf;
   try { ({generateCatalogPdf}=await import("./catalog-pdf")); }
-  catch (error) { console.error("[Catalogue PDF] PDF module failed to load",error); throw new Error("The PDF module could not load. Refresh the page (Ctrl+F5) and try again."); }
+  catch (error) { console.error("[Catalogue PDF] PDF module failed to load",error); throw new Error("The PDF module could not load. Refresh the page (Ctrl+F5) and try again.", { cause: error }); }
   signal?.throwIfAborted();
   return generateCatalogPdf(products,categories,mode,categoryId,[...favourites],onProgress,signal);
 }

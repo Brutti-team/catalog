@@ -115,7 +115,7 @@ export async function downloadCatalogPhoto(
   // File extension and MIME match the *image bytes*, never an HTML response.
   const baseName = (photo.name || photo.alt || "brutti-product")
     .replace(/\.(?:jpe?g|png|webp|gif|bmp|avif)$/i, "")
-    .replace(/[\\/:*?"<>|\x00-\x1f]/g, "-")
+    .replace(/[\\/:*?"<>|]/g, "-").split("").map(char => char.charCodeAt(0) < 32 ? "-" : char).join("")
     .trim()
     .slice(0, 110) || "brutti-product";
   const objectURL = URL.createObjectURL(image);
@@ -157,7 +157,7 @@ export async function downloadCatalogPhotosHtml(title: string, photos: Downloada
   const url = URL.createObjectURL(new Blob([html], {type:"text/html;charset=utf-8"}));
   const anchor = document.createElement("a");
   anchor.href = url;
-  anchor.download = (title.replace(/[\\/:*?"<>|\x00-\x1f]/g, "-").trim().slice(0,110) || "brutti-photos") + ".html";
+  anchor.download = (title.replace(/[\\/:*?"<>|]/g, "-").split("").map(char => char.charCodeAt(0) < 32 ? "-" : char).join("").trim().slice(0,110) || "brutti-photos") + ".html";
   anchor.style.display = "none";
   document.body.appendChild(anchor);
   try { anchor.click(); } finally {

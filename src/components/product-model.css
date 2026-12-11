@@ -1,9 +1,7 @@
 .pub-app .pub-detail-gallery:has(.pub-media-switch) { position: relative; min-width: 0; }
 .pub-media-switch {
-  position: absolute;
-  z-index: 3;
-  inset: 15px auto auto 15px;
   display: flex;
+  width: fit-content;
   gap: 2px;
   padding: 4px;
   border: 1px solid #ded3c4;
@@ -128,7 +126,6 @@ body:has(.product-model-stage.is-expanded), .modal:has(.product-model-stage.is-e
   .product-model-hint { bottom: 61px; }
 }
 @media (max-width: 820px) {
-  .pub-media-switch { inset: 9px auto auto 9px; }
   .pub-media-switch button { min-height: 37px; }
   .product-model-stage { aspect-ratio: 1.05; }
   .product-model-actions { right: 8px; bottom: 8px; }

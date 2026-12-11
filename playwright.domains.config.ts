@@ -13,7 +13,9 @@ export default defineConfig({
     launchOptions: { executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH, args: ['--no-sandbox'] },
   },
   webServer: {
-    command: 'npx vite preview --host 127.0.0.1 --port 5191 --strictPort',
+    command: 'npx vite build && npx vite preview --host 127.0.0.1 --port 5191 --strictPort',
+    env: { VITE_SUPABASE_URL: 'https://catalog-browser-test.supabase.co', VITE_SUPABASE_ANON_KEY: 'sb_publishable_browser-test-only', VITE_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_browser-test-only', VITE_BASE_PATH: '/', GITHUB_PAGES: 'false' },
+    timeout: 120_000,
     url: 'http://127.0.0.1:5191',
     reuseExistingServer: false,
   },
