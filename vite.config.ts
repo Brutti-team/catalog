@@ -59,6 +59,6 @@ export default defineConfig(({ mode, command }) => {
       },
     ],
     build: { outDir },
-    test: { include: ["tests/**/*.test.ts"], environment: "node" },
+    test: { include: ["tests/**/*.test.ts", "src/**/*.test.ts"], environment: "node" },
   };
 });
