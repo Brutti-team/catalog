@@ -18,6 +18,7 @@ import {
 import type { Category, Product, ProductImage, ProductSpecification } from "../lib/types";
 import { publicPhotoCropStyle, isStudioEditedPhoto, effectivePhotoCrop } from "../lib/photo-crop";
 import { publicAssetUrl } from "../lib/assets";
+import { catalogHomeTitle, catalogHomeDescription, catalogPageMetadata } from "../lib/catalog-seo";
 import ProductPrice from "./ProductPrice";
 import { hasProductDiscount } from "../lib/discount-price";
 import CatalogPdfDownload, { type CatalogPdfDownloadHandle } from "./CatalogPdfDownload";
@@ -331,12 +332,11 @@ export default function PublicCatalog({
   // SEO metadata follows the public route, not staff previews or admin sessions.
   useEffect(() => {
     if (previewProduct || window.location.hostname !== "catalog.brutti.my") return;
-    const homeTitle = "Benua Brutti | Custom Furniture & Kiosk Collection";
-    const homeDescription = "Explore bespoke furniture, custom kiosks, cabinetry and commercial interior solutions crafted by Benua Brutti.";
     const item = product?.status === "published" ? product : undefined;
-    document.title = item ? item.name + " | Benua Brutti" : homeTitle;
+    const metadata = catalogPageMetadata(item);
+    document.title = metadata.title;
     const description = document.querySelector<HTMLMetaElement>('meta[name="description"]');
-    if (description) description.content = item ? (item.description || item.name + " by Benua Brutti").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, 160) : homeDescription;
+    if (description) description.content = metadata.description;
     const canonical = document.createElement("link");
     canonical.rel = "canonical";
     canonical.href = "https://catalog.brutti.my" + (productId === null ? "/" : "/product/" + encodeURIComponent(productId));
@@ -350,8 +350,8 @@ export default function PublicCatalog({
     return () => {
       canonical.remove();
       robots.remove();
-      document.title = homeTitle;
-      if (description) description.content = homeDescription;
+      document.title = catalogHomeTitle;
+      if (description) description.content = catalogHomeDescription;
     };
   }, [previewProduct, product, productId, loading, error]);
   const finishingRow = primaryFinishingRow(product?.specifications);
