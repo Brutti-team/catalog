@@ -1,0 +1,32 @@
+name: QA catalog SEO metadata (no deployment)
+on:
+  push:
+    branches: [qa-catalog-seo-20261222]
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Test metadata and domain routing
+        run: npm run test -- tests/catalog-seo.test.ts tests/domain-build.test.ts tests/static-build.test.ts
+      - name: Build public Cloudflare production artifact (no deployment)
+        run: npm run build:cloudflare
+      - name: Verify emitted title and description
+        run: |
+          node --input-type=module - <<'JS'
+          import {readFileSync} from 'node:fs';
+          import assert from 'node:assert/strict';
+          const page = readFileSync('dist/index.html','utf8');
+          assert.match(page, /<title>Brutti Catalog \| Custom Furniture in Sabah<\/title>/);
+          assert.match(page, /name="description" content="Explore custom furniture, kiosks, cabinetry and commercial interior solutions crafted by Brutti in Sabah\./);
+          assert.ok(!page.includes('Benua Brutti'));
+          assert.ok(readFileSync('dist/robots.txt','utf8').includes('https://catalog.brutti.my/sitemap.xml'));
+          console.log('Verified public Cloudflare HTML and sitemap discovery');
+          JS
