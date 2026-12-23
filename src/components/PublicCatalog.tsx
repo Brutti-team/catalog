@@ -18,7 +18,7 @@ import {
 import type { Category, Product, ProductImage, ProductSpecification } from "../lib/types";
 import { publicPhotoCropStyle, isStudioEditedPhoto, effectivePhotoCrop } from "../lib/photo-crop";
 import { publicAssetUrl } from "../lib/assets";
-import { catalogHomeTitle, catalogHomeDescription, catalogPageMetadata } from "../lib/catalog-seo";
+import { catalogHomeTitle, catalogHomeDescription, catalogPageMetadata, catalogCategoryMetadata } from "../lib/catalog-seo";
 import ProductPrice from "./ProductPrice";
 import { hasProductDiscount } from "../lib/discount-price";
 import CatalogPdfDownload, { type CatalogPdfDownloadHandle } from "./CatalogPdfDownload";
@@ -26,7 +26,7 @@ import { recommendProducts, recentProductIds, searchMatches } from "../lib/produ
 import MaterialsContent from "./MaterialsContent";
 import { splitSpecifications, primaryFinishingRow } from "../lib/specification-groups";
 import { formatProductDimensions, formatSpecificationMeasurement } from "../lib/dimensions";
-import { navigateApp, productIdFromLocation, routeHref, subscribeRouteChange } from "../lib/routes";
+import { navigateApp, productIdFromLocation, categoryIdFromLocation, routeHref, subscribeRouteChange } from "../lib/routes";
 import { recordCatalogEvent } from "../lib/customer-analytics";
 import AnalyticsPreferences from "./AnalyticsPreferences";
 import { trackWhatsAppEnquiry } from "../lib/google-analytics";
@@ -184,7 +184,8 @@ export default function PublicCatalog({
     media.addEventListener("change", sync);
     return () => media.removeEventListener("change", sync);
   }, []);
-  const [category, setCategory] = useState("all");
+  const [category, setCategory] = useState(() => categoryIdFromLocation(window.location) ?? "all");
+  const previousProductRoute = useRef(routeProductId);
   const [bestOnly, setBestOnly] = useState(false);
   const categoryFiltersRef = useRef<HTMLDivElement>(null);
   const categoryHintUsed = useRef(false);
@@ -312,13 +313,16 @@ export default function PublicCatalog({
     }
     const changeRoute = () => {
       const nextProductId = currentProductId();
+      const previous = previousProductRoute.current;
+      previousProductRoute.current = nextProductId;
       setProductId(nextProductId);
       if (nextProductId !== null) setActiveNav("collection");
+      else setCategory(categoryIdFromLocation(window.location) ?? "all");
       setImageIndex(0);
       setPhotoZoomOpen(false);
       setViewMode("photos");
       setMobileMenu(false);
-      window.scrollTo({ top: 0, behavior: "instant" });
+      if (nextProductId !== null || previous !== null) window.scrollTo({ top: 0, behavior: "instant" });
     };
     return subscribeRouteChange(changeRoute);
   }, [previewProduct]);
@@ -329,31 +333,54 @@ export default function PublicCatalog({
   const product = previewProduct ?? (
     productId === null ? undefined : published.find((item) => item.id === productId)
   );
-  // SEO metadata follows the public route, not staff previews or admin sessions.
+  const routedCategoryId = categoryIdFromLocation(window.location);
+  const routedCategory = routedCategoryId === null ? undefined : categories.find(item=>item.id === routedCategoryId);
+  // Use server metadata until the real data is available, then keep the SPA head in sync.
   useEffect(() => {
-    if (previewProduct || window.location.hostname !== "catalog.brutti.my") return;
+    if (previewProduct || window.location.hostname !== "catalog.brutti.my" || loading || error) return;
+    document.querySelectorAll("[data-catalog-edge-seo]").forEach(node=>node.remove());
     const item = product?.status === "published" ? product : undefined;
-    const metadata = catalogPageMetadata(item);
+    const metadata = routedCategory ? catalogCategoryMetadata(routedCategory) : catalogPageMetadata(item);
     document.title = metadata.title;
     const description = document.querySelector<HTMLMetaElement>('meta[name="description"]');
     if (description) description.content = metadata.description;
     const canonical = document.createElement("link");
     canonical.rel = "canonical";
-    canonical.href = "https://catalog.brutti.my" + (productId === null ? "/" : "/product/" + encodeURIComponent(productId));
+    canonical.href = "https://catalog.brutti.my" + (productId !== null ? "/product/" + encodeURIComponent(productId) : routedCategoryId !== null ? "/category/" + encodeURIComponent(routedCategoryId) : "/");
     document.head.appendChild(canonical);
     const robots = document.createElement("meta");
     robots.name = "robots";
-    if (productId !== null && !loading && !error && !item) {
-      robots.content = "noindex";
-      document.head.appendChild(robots);
+    const noindex = (productId !== null && !item) || (routedCategoryId !== null && (!routedCategory || !published.some(p=>p.categoryId===routedCategoryId)));
+    robots.content = noindex ? "noindex, follow" : "index, follow";
+    document.head.appendChild(robots);
+    const ogTags: HTMLMetaElement[] = [];
+    for (const [property, content] of [["og:title",metadata.title],["og:description",metadata.description],["og:url",canonical.href],["og:type","website"],["og:image",item?.images[0]?.url || ""]]) {
+      if (!content) continue;
+      const tag=document.createElement("meta"); tag.setAttribute("property",property); tag.content=content; document.head.appendChild(tag); ogTags.push(tag);
     }
-    return () => {
-      canonical.remove();
-      robots.remove();
-      document.title = catalogHomeTitle;
-      if (description) description.content = catalogHomeDescription;
+    // Recreate product data for SPA navigation using the same published values as the first HTML response.
+    const json = document.createElement("script");
+    json.type = "application/ld+json";
+    const makeProduct = (p: Product) => {
+      const image = p.images.map(photo=>photo.url).filter(url=>/^https:\/\//i.test(url));
+      const price = p.price !== null && Number.isFinite(p.price) && p.price >= 0;
+      const availability = {available:"InStock","made-to-order":"PreOrder",unavailable:"OutOfStock"}[p.availability];
+      return {"@type":"Product","@id":canonical.href+"#product",name:p.name,url:canonical.href,brand:{"@type":"Brand",name:"Brutti"},sku:p.sku,
+        ...(p.description?{description:p.description.replace(/<[^>]*>/g," ").trim()}:{}),...(p.materials?{material:p.materials.replace(/<[^>]*>/g," ").trim()}:{}),...(image.length?{image}:{}),
+        ...(categories.find(cat=>cat.id===p.categoryId)?{category:categories.find(cat=>cat.id===p.categoryId)?.name}:{}),
+        ...Object.fromEntries((["width","depth","height"] as const).filter(field=>Number.isFinite(p[field])&&p[field]>0).map(field=>[field,{"@type":"QuantitativeValue",value:p[field],unitCode:"CMT"}])),
+        ...(price?{offers:{"@type":"Offer",url:canonical.href,priceCurrency:"MYR",seller:{"@id":"https://brutti.my/#organization"},
+          ...(availability?{availability:"https://schema.org/"+availability}:{}),...(p.priceBasis==="starting-from"?{priceSpecification:{"@type":"PriceSpecification",minPrice:p.price,priceCurrency:"MYR"}}:{price:p.price})}}:{})};
     };
-  }, [previewProduct, product, productId, loading, error]);
+    if (item || routedCategory) {
+      const relatedCategory = item ? categories.find(cat=>cat.id===item.categoryId) : routedCategory;
+      const crumbs = [{name:"Brutti Catalog",item:"https://catalog.brutti.my/"},...(relatedCategory?[{name:relatedCategory.name,item:"https://catalog.brutti.my/category/"+encodeURIComponent(relatedCategory.id)}]:[]),...(item?[{name:item.name,item:canonical.href}]:[])];
+      const main = item ? makeProduct(item) : {"@type":"CollectionPage",url:canonical.href,name:routedCategory?.name,description:routedCategory?.description,mainEntity:{"@type":"ItemList",itemListElement:published.filter(p=>p.categoryId===routedCategoryId).map((p,i)=>({"@type":"ListItem",position:i+1,name:p.name,url:"https://catalog.brutti.my/product/"+encodeURIComponent(p.id)}))}};
+      json.textContent = JSON.stringify({"@context":"https://schema.org","@graph":[main,{"@type":"BreadcrumbList",itemListElement:crumbs.map((crumb,i)=>({"@type":"ListItem",position:i+1,...crumb}))}]});
+      document.head.appendChild(json);
+    }
+    return () => { canonical.remove(); robots.remove(); json.remove(); ogTags.forEach(tag=>tag.remove()); document.title=catalogHomeTitle; if(description)description.content=catalogHomeDescription; };
+  }, [previewProduct, product, productId, loading, error, routedCategory, routedCategoryId, categories, published]);
   const finishingRow = primaryFinishingRow(product?.specifications);
   const specificationGroups = splitSpecifications((product?.specifications ?? []).filter(row => row.id !== finishingRow?.id));
   const viewedProductId = product?.status === "published" ? product.id : undefined;
@@ -426,8 +453,7 @@ export default function PublicCatalog({
   };
   const exploreShowroom = (keyword: string) => {
     setQuery(keyword);
-    setCategory("all");
-    setBestOnly(false);
+    selectCategory("all");
     browseCollection();
   };
   const browseShowroom = () => {
@@ -456,14 +482,20 @@ export default function PublicCatalog({
       document.getElementById("pub-best-selling")?.scrollIntoView({ behavior: "smooth" });
     }
   };
+  const selectCategory = (id: string) => {
+    setCategory(id);
+    setBestOnly(false);
+    if (!previewProduct && productId === null && categoryIdFromLocation(window.location) !== (id === "all" ? null : id)) {
+      navigateApp(id === "all" ? "/catalog" : "/catalog/category/" + encodeURIComponent(id));
+    }
+  };
   const resetFilters = () => {
     setQuery("");
-    setCategory("all");
-    setBestOnly(false);
+    selectCategory("all");
   };
   const showAllBestSellers = () => {
     setQuery("");
-    setCategory("all");
+    selectCategory("all");
     setBestOnly(true);
     browseCollection();
   };
@@ -563,16 +595,13 @@ export default function PublicCatalog({
                 </p>
                 <h1>
                   <span className="pub-hero-desktop-title">
-                    Considered spaces.
-                    <br />
-                    <em>Crafted to belong.</em>
+                    {routedCategory ? routedCategory.name : <>Considered spaces.<br /><em>Crafted to belong.</em></>}
                   </span>
-                  <span className="pub-hero-mobile-title">Brutti's Collection</span>
+                  <span className="pub-hero-mobile-title">{routedCategory?.name || "Brutti's Collection"}</span>
                 </h1>
                 <p className="pub-hero-description">
-                  <span className="pub-hero-desktop-description">Bespoke furniture, kiosks and fit-outs, thoughtfully made
-                  around the way you live, work and welcome others.</span>
-                  <span className="pub-hero-mobile-description">Crafted for Your Space.</span>
+                  <span className="pub-hero-desktop-description">{routedCategory?.description || "Bespoke furniture, kiosks and fit-outs, thoughtfully made around the way you live, work and welcome others."}</span>
+                  <span className="pub-hero-mobile-description">{routedCategory?.description || "Crafted for Your Space."}</span>
                 </p>
                 <button
                   className="pub-primary-button"
@@ -611,14 +640,14 @@ export default function PublicCatalog({
                 <Check size={15} /> Crafted for real spaces
               </span>
             </div>
-            <ShowroomSections onExplore={exploreShowroom} onCategorySelect={(categoryId) => { setQuery(""); setCategory(categoryId); setBestOnly(false); browseCollection(); }} categories={categories} publishedProducts={published} loading={loading} />
+            <ShowroomSections onExplore={exploreShowroom} onCategorySelect={(categoryId) => { setQuery(""); selectCategory(categoryId); browseCollection(); }} categories={categories} publishedProducts={published} loading={loading} />
             <section id="pub-collection" className="pub-collection">
               <div className="pub-collection-green-header">
                 <div className="pub-section-heading">
                 <div>
                   <p className="pub-eyebrow">EXPLORE THE COLLECTION</p>
                   <h2>
-                    Browse by category
+                    {routedCategory?.name || "Browse by category"}
                   </h2>
                 </div>
               </div>
@@ -689,13 +718,13 @@ export default function PublicCatalog({
                     type="button"
                     aria-pressed={category === "all" && !bestOnly}
                     className={category === "all" && !bestOnly ? "pub-filter-active" : ""}
-                    onClick={() => { setCategory("all"); setBestOnly(false); }}
+                    onClick={() => selectCategory("all")}
                   >
                     All projects
                   </button>
                   <button type="button" aria-pressed={bestOnly}
                     className={bestOnly ? "pub-filter-active" : ""}
-                    onClick={() => { setCategory("all"); setBestOnly(value => !value); }}>
+                    onClick={() => { const next=!bestOnly; selectCategory("all"); setBestOnly(next); }}>
                     Best Sellers
                   </button>
                   {categories.map((item) => (
@@ -704,7 +733,7 @@ export default function PublicCatalog({
                       key={item.id}
                       aria-pressed={category === item.id}
                       className={category === item.id ? "pub-filter-active" : ""}
-                      onClick={() => setCategory(item.id)}
+                      onClick={() => selectCategory(item.id)}
                     >
                       {item.name}
                     </button>
@@ -923,7 +952,7 @@ export default function PublicCatalog({
                   <div className="pub-detail-copy">
                     {previewProduct && <p className="catalog-preview-kicker" title="Current edits only. Opening this preview does not save or publish changes.">PRIVATE CATALOG PREVIEW</p>}
                     <p className="pub-eyebrow">
-                      {categoryName(product.categoryId)}{previewProduct ? "" : ` · ${product.sku}`}
+                      {previewProduct ? categoryName(product.categoryId) : <a href={routeHref("/catalog/category/" + encodeURIComponent(product.categoryId))} style={{color:"inherit",textDecoration:"inherit"}}>{categoryName(product.categoryId)}</a>}{previewProduct ? "" : ` · ${product.sku}`}
                     </p>
                     <h1>{product.name}</h1>
                     <div

@@ -19,6 +19,7 @@ export function resolveAppRoute(location: RouteLocation): string {
   if (usesPathRouting(location)) {
     const path = location.pathname.replace(/\/$/, "");
     if (/^\/(?:catalog\/)?product\//.test(path)) return `#${path}`;
+    if (/^\/(?:catalog\/)?category\/[^/]+$/.test(path)) return "#/catalog/category/" + path.split("/").pop();
     if (/^\/admin(?:\/index\.html)?$/.test(path)) return "#/admin";
     if (/^\/catalog(?:\/index\.html)?$/.test(path)) return "#/catalog";
     return location.hostname === "admincatalog.brutti.my" ? "#/admin" : "#/catalog";
@@ -34,7 +35,8 @@ export function routeHref(route: string, location: RouteLocation = currentLocati
   if (!usesPathRouting(location)) return hash;
   const admin = hash === "#/admin";
   const product = hash.match(/^#\/(?:catalog\/)?product\/([^/?#]+)$/);
-  const path = product ? `/product/${product[1]}` : "/";
+  const category = hash.match(/^#\/(?:catalog\/)?category\/([^/?#]+)$/);
+  const path = product ? `/product/${product[1]}` : category ? `/category/${category[1]}` : "/";
   if (location.hostname === "catalog.brutti.my" && admin) return `${ADMIN_CATALOG_ORIGIN}/`;
   if (location.hostname === "admincatalog.brutti.my" && !admin) return `${PUBLIC_CATALOG_ORIGIN}${path}`;
   return location.hostname?.endsWith(".pages.dev") && admin ? "/admin" : path;
@@ -42,6 +44,12 @@ export function routeHref(route: string, location: RouteLocation = currentLocati
 
 export function productIdFromLocation(location: RouteLocation): string | null {
   return productIdFromHash(resolveAppRoute(location));
+}
+
+export function categoryIdFromLocation(location: RouteLocation): string | null {
+  const match = resolveAppRoute(location).match(/^#\/(?:catalog\/)?category\/([^/?#]+)$/);
+  if (!match) return null;
+  try { return decodeURIComponent(match[1]); } catch { return ""; }
 }
 
 export function subscribeRouteChange(callback: () => void): () => void {
@@ -92,7 +100,7 @@ export function installDomainRouting(): void {
     const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>("a[href]") : null;
     if (!link || link.hasAttribute("download") || (link.target && link.target !== "_self")) return;
     const url = new URL(link.href, window.location.href);
-    if (url.origin !== window.location.origin || url.hash || !/^\/(?:admin\/?|product\/[^/]+\/?|)$/.test(url.pathname)) return;
+    if (url.origin !== window.location.origin || url.hash || !/^\/(?:admin\/?|(?:product|category)\/[^/]+\/?|)$/.test(url.pathname)) return;
     event.preventDefault();
     window.history.pushState(null, "", url.pathname + url.search);
     window.dispatchEvent(new PopStateEvent("popstate"));

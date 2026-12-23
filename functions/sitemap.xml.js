@@ -3,13 +3,14 @@ import { PUBLIC_BROWSER_KEY } from '../scripts/cloudflare-config.mjs';
 
 const origin = "https://catalog.brutti.my";
 function sitemapXml(rows) {
+  const categories=[...new Set(rows.map(row=>row.category_id).filter(id=>typeof id==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)))];
   const ids=[...new Set(rows.filter(row=>typeof row.id==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(row.id)).map(row=>row.id))];
-  return '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+[`${origin}/`,...ids.map(id=>`${origin}/product/${encodeURIComponent(id)}`)].map(url=>`  <url><loc>${url}</loc></url>`).join('\n')+'\n</urlset>\n';
+  return '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+[`${origin}/`,...categories.map(id=>`${origin}/category/${encodeURIComponent(id)}`),...ids.map(id=>`${origin}/product/${encodeURIComponent(id)}`)].map(url=>`  <url><loc>${url}</loc></url>`).join('\n')+'\n</urlset>\n';
 }
 async function publishedRows(fetcher, project, key) {
   const rows=[];
   for(let offset=0;offset<49000;offset+=500){
-    const response=await fetcher(`${project}/rest/v1/products?select=id&status=eq.published&order=id.asc&limit=500&offset=${offset}`,{headers:{apikey:key,Accept:"application/json"},signal:AbortSignal.timeout(10000)});
+    const response=await fetcher(`${project}/rest/v1/products?select=id,category_id&status=eq.published&order=id.asc&limit=500&offset=${offset}`,{headers:{apikey:key,Accept:"application/json"},signal:AbortSignal.timeout(10000)});
     if(!response.ok)throw new Error("Published catalog unavailable");
     const batch=await response.json();
     if(!Array.isArray(batch)||batch.length>500)throw new Error("Invalid catalog response");

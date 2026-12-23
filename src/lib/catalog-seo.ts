@@ -9,3 +9,7 @@ export function catalogPageMetadata(item?: { name: string; description?: string 
     description: (item.description || item.name + " by Brutti").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, 160),
   };
 }
+
+export function catalogCategoryMetadata(item: { name: string; description?: string | null }) {
+  return { title: item.name + " | Brutti Catalog", description: (item.description || "Browse " + item.name + " by Brutti in Sabah.").replace(/<[^>]*>/g," ").replace(/\s+/g," ").trim().slice(0,160) };
+}

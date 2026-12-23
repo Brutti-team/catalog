@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { productIdFromHash, productIdFromLocation, resolveAppRoute, routeHref } from "../src/lib/routes";
+import { productIdFromHash, productIdFromLocation, categoryIdFromLocation, resolveAppRoute, routeHref } from "../src/lib/routes";
 
 it.each(["/", "/index.html", "/brutti-catalog/", "/brutti-catalog/index.html"])(
   "preserves the existing admin default at %s",
@@ -94,4 +94,15 @@ it("reads direct product paths on custom domains while keeping Supabase tokens u
   const callback = { hostname: "admincatalog.brutti.my", pathname: "/", hash: "#access_token=callback&refresh_token=refresh&type=invite" };
   expect(resolveAppRoute(callback)).toBe("#/admin");
   expect(callback.hash).toContain("access_token=callback");
+});
+
+it("supports stable category paths without changing the legacy admin routes", () => {
+  const loc = {hostname:"catalog.brutti.my",pathname:"/category/racks%20shelves",hash:""};
+  expect(resolveAppRoute(loc)).toBe("#/catalog/category/racks%20shelves");
+  expect(categoryIdFromLocation(loc)).toBe("racks shelves");
+  expect(productIdFromLocation(loc)).toBeNull();
+  expect(routeHref("/catalog/category/racks%20shelves",loc)).toBe("/category/racks%20shelves");
+  expect(routeHref("/catalog/category/abc",{...loc,hostname:"admincatalog.brutti.my"})).toBe("https://catalog.brutti.my/category/abc");
+  expect(routeHref("/catalog/category/abc",{...loc,hostname:"brutti-team.github.io"})).toBe("#/catalog/category/abc");
+  expect(categoryIdFromLocation({...loc,pathname:"/product/abc"})).toBeNull();
 });

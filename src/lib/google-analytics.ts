@@ -13,7 +13,7 @@ let initialized = false;
 let lastPage = "";
 export function publicAnalyticsPage(): boolean {
   return typeof window !== "undefined" && window.location.hostname === HOST &&
-    (window.location.pathname === "/" || /^\/product\/[a-f0-9-]+\/?$/i.test(window.location.pathname)) &&
+    (window.location.pathname === "/" || /^\/(?:product|category)\/[a-f0-9-]+\/?$/i.test(window.location.pathname)) &&
     !/[?&](?:auth|code|token|access_token|refresh_token|token_hash)=/i.test(window.location.search) &&
     !/(?:access_token|refresh_token|token_hash)=/i.test(window.location.hash);
 }
@@ -63,10 +63,21 @@ function safeReferrer(): string {
     return url.protocol === "https:" || url.protocol === "http:" ? url.origin + "/" : "";
   } catch { return ""; }
 }
+export function classifyAiReferral(referrer: string): string {
+  try {
+    const host=new URL(referrer).hostname.toLowerCase().replace(/^www\./,"");
+    if (host==="chatgpt.com"||host==="chat.openai.com") return "chatgpt";
+    if (host==="perplexity.ai"||host.endsWith(".perplexity.ai")) return "perplexity";
+    if (host==="gemini.google.com") return "gemini";
+    if (host==="copilot.microsoft.com"||host==="copilot.com") return "copilot";
+    if (host==="claude.ai") return "claude";
+    return "";
+  } catch { return ""; }
+}
 function send(name: string, params: Record<string, string | number> = {}): void {
   if (!publicAnalyticsPage() || choice !== "granted" || !initialized) return;
   tagWindow().gtag?.("event", name, {
-    ...params, send_to: GA_ID, page_location: "https://" + HOST + window.location.pathname,
+    ...params, ...(classifyAiReferral(document.referrer) ? { ai_referral: classifyAiReferral(document.referrer) } : {}), send_to: GA_ID, page_location: "https://" + HOST + window.location.pathname,
     page_referrer: safeReferrer(),
   });
 }
