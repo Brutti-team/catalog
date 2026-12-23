@@ -1,4 +1,5 @@
 import { PROJECT_URL } from './backend-config.mjs';
+import { publicProductDescription } from '../src/lib/public-description.mjs';
 import { PUBLIC_BROWSER_KEY } from './cloudflare-config.mjs';
 
 export const origin = 'https://catalog.brutti.my';
@@ -29,7 +30,7 @@ function priceText(row) {
 function productSchema(row, category) {
   const url = productUrl(row.id);
   const schema = {'@type':'Product','@id':url+'#product',name:row.name,url,brand:{'@type':'Brand',name:'Brutti'}};
-  const description = plain(row.description);
+  const description = publicProductDescription(row, category?.name);
   const materials = plain(row.materials);
   const images = productImages(row).map(image=>image.url);
   if (description) schema.description=description;
@@ -54,15 +55,15 @@ function breadcrumbs(items, url) {
 function breadcrumbHtml(items) {
   return '<nav aria-label="Breadcrumb">'+items.map(([name,url])=>'<a href="'+escapeHtml(url)+'">'+escapeHtml(name)+'</a>').join(' / ')+'</nav>';
 }
-const footer = '<p><a href="https://brutti.my/">Main website</a> · <a href="https://brutti.my/faq/">Frequently asked questions</a> · <a href="https://brutti.my/contact/">Contact Brutti</a></p>';
-const wrap = html => '<main class="catalog-first-response" style="box-sizing:border-box;max-width:1000px;margin:auto;padding:24px;font:16px/1.65 system-ui,sans-serif;color:#233e31;overflow-wrap:anywhere">'+html+footer+'</main>';
+const footer = '<p><a href="https://brutti.my/">Main website</a> · <a href="https://brutti.my/faq/">Frequently asked questions</a> · <a href="https://brutti.my/guides/">Furniture guides</a> · <a href="https://brutti.my/contact/">Contact Brutti</a></p>';
+const wrap = html => '<main class="catalog-first-response" data-brutti-aeo-phase="2" style="box-sizing:border-box;max-width:1000px;margin:auto;padding:24px;font:16px/1.65 system-ui,sans-serif;color:#233e31;overflow-wrap:anywhere">'+html+footer+'</main>';
 const descriptionFor = (description,fallback) => (plain(description)||fallback).slice(0,160);
 export function productPage(row, category) {
   if (!publicProduct(row)) return null;
   category = publicCategory(category) && category.id === row.category_id ? category : null;
   const url = productUrl(row.id);
   const crumbs = [['Brutti Catalog',origin+'/'],...(category?[[category.name,categoryUrl(category.id)]]:[]),[row.name,url]];
-  const description = plain(row.description);
+  const description = publicProductDescription(row, category?.name);
   const materials = plain(row.materials);
   const images = productImages(row);
   const schema = productSchema(row,category);

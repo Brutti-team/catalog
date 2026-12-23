@@ -19,6 +19,7 @@ import type { Category, Product, ProductImage, ProductSpecification } from "../l
 import { publicPhotoCropStyle, isStudioEditedPhoto, effectivePhotoCrop } from "../lib/photo-crop";
 import { publicAssetUrl } from "../lib/assets";
 import { catalogHomeTitle, catalogHomeDescription, catalogPageMetadata, catalogCategoryMetadata } from "../lib/catalog-seo";
+import { publicProductDescription } from "../lib/public-description.mjs";
 import ProductPrice from "./ProductPrice";
 import { hasProductDiscount } from "../lib/discount-price";
 import CatalogPdfDownload, { type CatalogPdfDownloadHandle } from "./CatalogPdfDownload";
@@ -340,7 +341,7 @@ export default function PublicCatalog({
     if (previewProduct || window.location.hostname !== "catalog.brutti.my" || loading || error) return;
     document.querySelectorAll("[data-catalog-edge-seo]").forEach(node=>node.remove());
     const item = product?.status === "published" ? product : undefined;
-    const metadata = routedCategory ? catalogCategoryMetadata(routedCategory) : catalogPageMetadata(item);
+    const metadata = routedCategory ? catalogCategoryMetadata(routedCategory) : catalogPageMetadata(item ? {...item, description: publicProductDescription(item, categories.find(cat=>cat.id===item.categoryId)?.name)} : undefined);
     document.title = metadata.title;
     const description = document.querySelector<HTMLMetaElement>('meta[name="description"]');
     if (description) description.content = metadata.description;
@@ -366,7 +367,7 @@ export default function PublicCatalog({
       const price = p.price !== null && Number.isFinite(p.price) && p.price >= 0;
       const availability = {available:"InStock","made-to-order":"PreOrder",unavailable:"OutOfStock"}[p.availability];
       return {"@type":"Product","@id":canonical.href+"#product",name:p.name,url:canonical.href,brand:{"@type":"Brand",name:"Brutti"},sku:p.sku,
-        ...(p.description?{description:p.description.replace(/<[^>]*>/g," ").trim()}:{}),...(p.materials?{material:p.materials.replace(/<[^>]*>/g," ").trim()}:{}),...(image.length?{image}:{}),
+        description:publicProductDescription(p,categories.find(cat=>cat.id===p.categoryId)?.name),...(p.materials?{material:p.materials.replace(/<[^>]*>/g," ").trim()}:{}),...(image.length?{image}:{}),
         ...(categories.find(cat=>cat.id===p.categoryId)?{category:categories.find(cat=>cat.id===p.categoryId)?.name}:{}),
         ...Object.fromEntries((["width","depth","height"] as const).filter(field=>Number.isFinite(p[field])&&p[field]>0).map(field=>[field,{"@type":"QuantitativeValue",value:p[field],unitCode:"CMT"}])),
         ...(price?{offers:{"@type":"Offer",url:canonical.href,priceCurrency:"MYR",seller:{"@id":"https://brutti.my/#organization"},
@@ -962,7 +963,7 @@ export default function PublicCatalog({
                       {availabilityLabels[product.availability]}
                     </div>
                     <p className="pub-detail-description">
-                      {product.description}
+                      {previewProduct ? product.description : publicProductDescription(product, categories.find(cat=>cat.id===product.categoryId)?.name)}
                     </p>
                     <p className="pub-detail-price">
                       {previewProduct && product.price === null
