@@ -38,6 +38,8 @@ export function setAnalyticsChoice(value: Exclude<AnalyticsChoice, null>): void 
   }
   if (!initialized) {
     const layer = w.dataLayer ?? (w.dataLayer = []);
+    // Google tag queues the native Arguments object before the tag script is loaded.
+    // eslint-disable-next-line prefer-rest-params -- preserve the documented gtag dataLayer contract
     w.gtag = function () { layer.push(arguments); };
     w.gtag("consent", "default", { analytics_storage: "denied", ad_storage: "denied", ad_user_data: "denied", ad_personalization: "denied" });
     w.gtag("consent", "update", { analytics_storage: "granted" });

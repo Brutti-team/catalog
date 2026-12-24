@@ -184,9 +184,6 @@ export default function PhotoCropEditor({ image, productId, onApply, onClose }: 
   const [background, setBackground] = useState<Backdrop>("original");
   const [customColor, setCustomColor] = useState("#e5dfd3");
   const [previewOriginal, setPreviewOriginal] = useState(false);
-  // Detailed AI is the standard. Panel protection is enabled automatically
-  // for solid-faced furniture, but avoids open/glass shelves.
-  const protectPanels = /cabinet|cupboard|wardrobe|door|drawer|dresser|counter|panel/i.test(image.alt || "");
   const [aiBusy, setAiBusy] = useState(false);
   const [aiProgress, setAiProgress] = useState("");
   const [aiPercent, setAiPercent] = useState<number | null>(null);
