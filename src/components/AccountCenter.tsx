@@ -240,7 +240,8 @@ export default function AccountCenter({
       setDisplayName(saved);
       setAccount(prev => prev ? { ...prev, displayName: saved } : prev);
       onProfileChanged?.(saved);
-      setMessage("Your profile has been updated.");
+      if (onToast) onToast("Your profile has been updated.");
+      else setMessage("Your profile has been updated.");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Unable to save your profile.");
     } finally { setBusyId(null); }

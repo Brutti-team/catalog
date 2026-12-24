@@ -2193,3 +2193,11 @@
     align-self: center;
   }
 }
+
+/* Keep the media toggle in both gallery modes, below the sticky header. */
+.pub-app.pub-refined:not(.pub-private-preview) .pub-detail-section > .pub-product-detail > .pub-detail-gallery > .pub-media-switch {
+  position: relative;
+  inset: auto;
+  justify-self: start;
+  align-self: flex-start;
+}

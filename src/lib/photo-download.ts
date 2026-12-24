@@ -106,6 +106,11 @@ async function convertImage(blob: Blob, format: PhotoDownloadFormat): Promise<Bl
   }
 }
 
+// Preserve all filename sanitisation, including ASCII control characters.
+function safeFilenameText(value: string): string {
+  return [...value].map(character => character.charCodeAt(0) <= 31 || '\\/:*?"<>|'.includes(character) ? "-" : character).join("");
+}
+
 export async function downloadCatalogPhoto(
   photo: DownloadablePhoto,
   format: PhotoDownloadFormat = "jpg",
@@ -113,9 +118,8 @@ export async function downloadCatalogPhoto(
   const storedImage = await retrieveImage(photo);
   const image = await convertImage(storedImage, format);
   // File extension and MIME match the *image bytes*, never an HTML response.
-  const baseName = (photo.name || photo.alt || "brutti-product")
-    .replace(/\.(?:jpe?g|png|webp|gif|bmp|avif)$/i, "")
-    .replace(/[\\/:*?"<>|\x00-\x1f]/g, "-")
+  const baseName = safeFilenameText((photo.name || photo.alt || "brutti-product")
+    .replace(/\.(?:jpe?g|png|webp|gif|bmp|avif)$/i, ""))
     .trim()
     .slice(0, 110) || "brutti-product";
   const objectURL = URL.createObjectURL(image);
@@ -157,7 +161,7 @@ export async function downloadCatalogPhotosHtml(title: string, photos: Downloada
   const url = URL.createObjectURL(new Blob([html], {type:"text/html;charset=utf-8"}));
   const anchor = document.createElement("a");
   anchor.href = url;
-  anchor.download = (title.replace(/[\\/:*?"<>|\x00-\x1f]/g, "-").trim().slice(0,110) || "brutti-photos") + ".html";
+  anchor.download = (safeFilenameText(title).trim().slice(0,110) || "brutti-photos") + ".html";
   anchor.style.display = "none";
   document.body.appendChild(anchor);
   try { anchor.click(); } finally {

@@ -369,15 +369,25 @@ export default function PublicCatalog({
       return {"@type":"Product","@id":canonical.href+"#product",name:p.name,url:canonical.href,brand:{"@type":"Brand",name:"Brutti"},sku:p.sku,
         description:publicProductDescription(p,categories.find(cat=>cat.id===p.categoryId)?.name),...(p.materials?{material:p.materials.replace(/<[^>]*>/g," ").trim()}:{}),...(image.length?{image}:{}),
         ...(categories.find(cat=>cat.id===p.categoryId)?{category:categories.find(cat=>cat.id===p.categoryId)?.name}:{}),
+        ...(() => {
+          const groups=splitSpecifications(p.specifications ?? []);
+          const property=(row: ProductSpecification, section?: string)=>({"@type":"PropertyValue",name:section?section+" — "+row.name:row.name,value:specificationDisplayValue(row)});
+          const additionalProperty=[...groups.primary.filter(specificationHasContent).map(row=>property(row)),...groups.sections.flatMap(section=>section.rows.filter(specificationHasContent).map(row=>property(row,section.title.trim())))];
+          return additionalProperty.length?{additionalProperty}:{};
+        })(),
         ...Object.fromEntries((["width","depth","height"] as const).filter(field=>Number.isFinite(p[field])&&p[field]>0).map(field=>[field,{"@type":"QuantitativeValue",value:p[field],unitCode:"CMT"}])),
         ...(price?{offers:{"@type":"Offer",url:canonical.href,priceCurrency:"MYR",seller:{"@id":"https://brutti.my/#organization"},
-          ...(availability?{availability:"https://schema.org/"+availability}:{}),...(p.priceBasis==="starting-from"?{priceSpecification:{"@type":"PriceSpecification",minPrice:p.price,priceCurrency:"MYR"}}:{price:p.price})}}:{})};
+          ...(availability?{availability:"https://schema.org/"+availability}:{}),priceSpecification:{"@type":"PriceSpecification",minPrice:p.price,priceCurrency:"MYR"}}}:{})};
     };
     if (item || routedCategory) {
       const relatedCategory = item ? categories.find(cat=>cat.id===item.categoryId) : routedCategory;
       const crumbs = [{name:"Brutti Catalog",item:"https://catalog.brutti.my/"},...(relatedCategory?[{name:relatedCategory.name,item:"https://catalog.brutti.my/category/"+encodeURIComponent(relatedCategory.id)}]:[]),...(item?[{name:item.name,item:canonical.href}]:[])];
       const main = item ? makeProduct(item) : {"@type":"CollectionPage",url:canonical.href,name:routedCategory?.name,description:routedCategory?.description,mainEntity:{"@type":"ItemList",itemListElement:published.filter(p=>p.categoryId===routedCategoryId).map((p,i)=>({"@type":"ListItem",position:i+1,name:p.name,url:"https://catalog.brutti.my/product/"+encodeURIComponent(p.id)}))}};
       json.textContent = JSON.stringify({"@context":"https://schema.org","@graph":[main,{"@type":"BreadcrumbList",itemListElement:crumbs.map((crumb,i)=>({"@type":"ListItem",position:i+1,...crumb}))}]});
+      document.head.appendChild(json);
+    } else if (productId === null && routedCategoryId === null) {
+      const listed=categories.filter(cat=>published.some(p=>p.categoryId===cat.id));
+      json.textContent=JSON.stringify({"@context":"https://schema.org","@graph":[{"@type":"CollectionPage","@id":canonical.href+"#catalog",url:canonical.href,name:metadata.title,description:metadata.description,about:{"@id":"https://brutti.my/#organization"},publisher:{"@id":"https://brutti.my/#organization"},mainEntity:{"@type":"ItemList",numberOfItems:listed.length,itemListElement:listed.map((cat,i)=>({"@type":"ListItem",position:i+1,name:cat.name,url:"https://catalog.brutti.my/category/"+encodeURIComponent(cat.id)}))}}]});
       document.head.appendChild(json);
     }
     return () => { canonical.remove(); robots.remove(); json.remove(); ogTags.forEach(tag=>tag.remove()); document.title=catalogHomeTitle; if(description)description.content=catalogHomeDescription; };

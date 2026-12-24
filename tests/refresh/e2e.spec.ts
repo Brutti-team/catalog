@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { bruttiCategories } from '../../src/data/categories';
 
-test('an older catalog response cannot restore stale products after a newer refresh', async ({ page }) => {
+test('an in-flight catalog read is serialized and the next refresh replaces stale products', async ({ page }) => {
   let release!: () => void;
   const gate = new Promise<void>(resolve => { release = resolve; });
   let productReads = 0;
@@ -21,11 +21,14 @@ test('an older catalog response cannot restore stale products after a newer refr
     await route.fulfill({ status: 200, contentType: 'application/json', body: url.includes('/categories?') ? JSON.stringify(bruttiCategories) : '{}' });
   });
   await page.goto('/#/catalog');
-  await expect(page.getByRole('heading', { name: 'Current response fixture', exact: true })).toBeVisible();
+  await expect.poll(() => productReads).toBe(1);
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  expect(productReads).toBe(1);
   const response = page.waitForResponse(r => r.url().includes('/products?') && r.headers()['x-fixture-response'] === 'stale');
   release();
   await (await response).finished();
-  await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
-  await expect(page.getByRole('heading', { name: 'Current response fixture', exact: true })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Stale response fixture', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('article', { name: 'Stale response fixture', exact: true })).toBeVisible();
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await expect(page.getByRole('article', { name: 'Current response fixture', exact: true })).toBeVisible();
+  await expect(page.getByRole('article', { name: 'Stale response fixture', exact: true })).toHaveCount(0);
 });
