@@ -167,7 +167,7 @@ test('Brutti collection studio preserves real product actions with new branded d
   await backend(page, { savedTheme: 'light' });
   await openAdmin(page);
   await expect(page.locator('.admin-app.brutti-staff-redesign')).toBeVisible();
-  await expect(page.locator('.sidebar .brutti-official-logo')).toBeVisible();
+  await expect(page.locator('.sidebar .catalog-sidebar-brand img')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Catalog overview' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Collection snapshot' })).toBeVisible();
   await expect(page.locator('.catalog-command-art > img')).toBeVisible();
@@ -182,12 +182,12 @@ test('premium sidebar has clear workspace hierarchy and a pinned public-catalog 
   const sidebar = page.locator('.admin-app .sidebar');
   const navigation = page.getByRole('navigation', { name: 'Admin navigation' });
   await expect(sidebar.locator('.sidebar-brand-mark')).toHaveCount(0);
-  await expect(sidebar.locator('.brutti-official-logo')).toBeVisible();
+  await expect(sidebar.locator('.catalog-sidebar-brand img')).toBeVisible();
   // The already-published forest editorial sidebar intentionally hides
   // duplicated workspace/group labels and displays the official logo instead.
   await expect(sidebar.locator('.workspace-label')).toBeHidden();
   await expect(navigation.locator('.nav-group-label').first()).toBeHidden();
-  await expect(sidebar.locator('.brutti-official-logo')).toBeVisible();
+  await expect(sidebar.locator('.catalog-sidebar-brand img')).toBeVisible();
   await expect(sidebar.locator('.sidebar-last-change')).toHaveCount(0);
   await expect(sidebar.locator('.sidebar-utility .sidebar-public-link')).toBeVisible();
   await expect(navigation.getByRole('button', { name: 'Overview', exact: true })).toHaveAttribute('aria-current', 'page');
@@ -233,7 +233,7 @@ test('premium sidebar remains useful on narrow mobile and short screens', async 
   const sidebar = page.locator('.admin-app .sidebar');
   await expect(sidebar).toBeVisible();
   await expect(sidebar.locator('.sidebar-public-link')).toBeVisible();
-  await expect(sidebar.locator('.brutti-official-logo')).toBeVisible();
+  await expect(sidebar.locator('.catalog-sidebar-brand img')).toBeVisible();
   const measurements = await sidebar.evaluate(el => ({
     width: el.getBoundingClientRect().width,
     viewport: window.innerWidth,
