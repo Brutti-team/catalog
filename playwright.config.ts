@@ -23,8 +23,8 @@ export default defineConfig({
       args: ["--no-sandbox", "--enable-unsafe-swiftshader"],
     },
   },
-  webServer: {
-    command: "npm run dev -- --port 5190 --strictPort",
+  webServer: [{
+    command: "npm run dev -- --host 127.0.0.1 --port 5190 --strictPort",
     url: "http://127.0.0.1:5190",
     env: {
       VITE_SUPABASE_URL: "https://catalog-browser-test.supabase.co",
@@ -34,5 +34,18 @@ export default defineConfig({
     },
     reuseExistingServer: false,
     timeout: 30_000,
-  },
+  }, {
+    command: "npx vite build && npx vite preview --host 127.0.0.1 --port 5191 --strictPort",
+    url: "http://127.0.0.1:5191",
+    env: {
+      VITE_SUPABASE_URL: "https://catalog-browser-test.supabase.co",
+      VITE_SUPABASE_ANON_KEY: "sb_publishable_browser-test-only",
+      VITE_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_browser-test-only",
+      VITE_ENQUIRY_EMAIL: "",
+      VITE_BASE_PATH: "/",
+      GITHUB_PAGES: "false",
+    },
+    reuseExistingServer: false,
+    timeout: 120_000,
+  }],
 });

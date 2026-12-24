@@ -68,6 +68,9 @@ test.afterAll(async () => {
 
 test.beforeEach(async ({ page }) => {
   callbackTokenReceived = false;
+  // The built catalog must render even if third-party fonts are unavailable.
+  await page.route('https://fonts.googleapis.com/**', route => route.abort());
+  await page.routeWebSocket('**/realtime/v1/websocket**', () => {});
   await page.route(`${endpoint}/**`, async route => {
     const path = new URL(route.request().url()).pathname;
     if (path === '/auth/v1/user') {
@@ -85,8 +88,8 @@ test('concrete site and project Pages entries load directly and refresh on a raw
   page.on('pageerror', error => errors.push(error.message));
   page.on('response', response => { if (response.url().startsWith(origin) && response.status() >= 400) errors.push(`HTTP ${response.status()}`); });
   for (const [path, heading] of [
-    ['/', 'Website preservation fixture'], ['/admin', 'Welcome back.'], ['/catalog', 'Considered spaces. Crafted to belong.'],
-    ['/brutti-catalog/', 'Welcome back.'], ['/brutti-catalog/admin', 'Welcome back.'], ['/brutti-catalog/catalog', 'Considered spaces. Crafted to belong.'],
+    ['/', 'Website preservation fixture'], ['/admin', 'Brutti’s Collection'], ['/catalog', 'Considered spaces. Crafted to belong.'],
+    ['/brutti-catalog/', 'Brutti’s Collection'], ['/brutti-catalog/admin', 'Brutti’s Collection'], ['/brutti-catalog/catalog', 'Considered spaces. Crafted to belong.'],
   ]) {
     const response = await page.goto(`${origin}${path}`);
     expect(response?.status()).toBe(200);
@@ -111,7 +114,7 @@ test('product hash URLs resolve directly and refresh beneath both concrete entry
 
 test('expired recovery callbacks retain their query and fragment at a static entry', async ({ page }) => {
   await page.goto(`${origin}/catalog?auth=recovery#error=access_denied&error_code=otp_expired&type=recovery`);
-  await expect(page.getByRole('heading', { name: 'Reset your password.', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Reset your password', exact: true })).toBeVisible();
   await expect(page.getByRole('alert')).toContainText('expired or invalid');
   await expect(page.getByRole('button', { name: 'Save password' })).toHaveCount(0);
   expect(new URL(page.url()).searchParams.get('auth')).toBe('recovery');
@@ -119,7 +122,7 @@ test('expired recovery callbacks retain their query and fragment at a static ent
 
 test('valid invite fragments reach Supabase before the static route initializes', async ({ page }) => {
   await page.goto(`${origin}/catalog/?auth=invite#access_token=${callbackToken}&refresh_token=test-only-refresh&type=invite&token_type=bearer&expires_in=3600`);
-  await expect(page.getByRole('heading', { name: 'Set your password.', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Set your password', exact: true })).toBeVisible();
   await expect(page.getByLabel('New password', { exact: true })).toBeVisible();
   expect(callbackTokenReceived).toBe(true);
 });

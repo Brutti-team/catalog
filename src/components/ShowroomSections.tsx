@@ -94,7 +94,7 @@ export default function ShowroomSections({
       window.cancelAnimationFrame(frame);
       window.removeEventListener("resize", measure);
     };
-  }, [categorySignature, section]);
+  }, [categorySignature, section, categories.length]);
 
   // Mouse / trackpad drag on desktop. Touch is left to native horizontal
   // scrolling for smooth iOS/Android swipes and normal vertical page scroll.

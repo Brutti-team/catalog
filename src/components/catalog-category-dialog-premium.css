@@ -250,6 +250,9 @@
 .admin-app.brutti-staff-redesign[data-theme="dark"] .category-editor-dialog .modal-heading .eyebrow {
   color: #a4c9aa;
 }
+.admin-app.brutti-staff-redesign[data-theme="dark"] .category-editor-dialog .category-form label {
+  color: #e4f1e7;
+}
 .admin-app.brutti-staff-redesign[data-theme="dark"] .category-editor-dialog .category-form :is(input,textarea) {
   background: #304a37;
   color: #f4f7f1;

@@ -31,43 +31,55 @@ jobs:
           cache: npm
 
       - name: Install dependencies
+        id: install
         run: npm ci
 
       - name: TypeScript checks
         run: npm run typecheck
 
       - name: Lint
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npm run lint
 
       - name: Unit tests
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npm test
 
       - name: Install browser test dependencies
+        id: browsers
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npx playwright install --with-deps chromium
 
       - name: Browser regression tests (intercepted backend only)
+        if: ${{ !cancelled() && steps.browsers.outcome == 'success' }}
         run: npm run test:e2e
 
       - name: Local schema and policy tests (no production connection)
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npm run test:db
 
       - name: Set up Python for PDF evidence helpers
+        id: python
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
 
       - name: Test PDF evidence extraction (synthetic fixtures only)
+        if: ${{ !cancelled() && steps.python.outcome == 'success' }}
         run: |
           python -m pip install -r scripts/pdf-requirements.txt
           python -m unittest discover -s scripts -p 'test_*.py'
 
       - name: Test open-source GPU worker API without loading a GPU model
+        if: ${{ !cancelled() && steps.python.outcome == 'success' }}
         run: |
           python -m pip install -r worker/open3d/requirements.txt
           python -m compileall -q worker/open3d
           python -m unittest discover -s worker/open3d/tests -p 'test_*.py' -v
 
       - name: Compile source-only Pages and additive website artifacts
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         env:
           GITHUB_PAGES: "true"
           VITE_SUPABASE_URL: ""

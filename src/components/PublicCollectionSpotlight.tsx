@@ -43,7 +43,7 @@ function recordedColours(product: Product) {
   const seen = new Set<string>();
   return (product.specifications ?? [])
     .filter(row => row.kind !== "section" && /^(?:product\s+)?(?:colou?rs?|warna)(?:\s+(?:options?|finishes?))?$/i.test(row.name.trim()))
-    .flatMap(row => row.value.split(/[,;\n\/|&]+|\s+and\s+|\s+dan\s+/i))
+    .flatMap(row => row.value.split(/[,;\n/|&]+|\s+and\s+|\s+dan\s+/i))
     .map(value => value.trim())
     .filter(label => {
       const key = label.toLowerCase();

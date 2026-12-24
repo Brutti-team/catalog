@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 
 const publicOrigin = 'https://catalog.brutti.my';
 const adminOrigin = 'https://admincatalog.brutti.my';
-const api = 'https://lgdjoxafleqnbomtfzqt.supabase.co';
+const api = 'https://catalog-browser-test.supabase.co';
 const user = { id: '90000000-0000-4000-8000-000000000001', email: 'domain-fixture@example.invalid', aud: 'authenticated', role: 'authenticated', user_metadata: { full_name: 'Domain Fixture' } };
 const token = `e30.${Buffer.from(JSON.stringify({ sub: user.id, exp: 4102444800, role: 'authenticated' })).toString('base64url')}.fixture`;
 const productId = '90000000-0000-4000-8000-000000000002';
@@ -42,6 +42,7 @@ async function fixture(page: Page, acceptedLogin = false) {
       await route.fulfill({ response });
     });
   }
+  await page.route('https://*.supabase.co/**', route => route.abort());
   await page.route(`${api}/**`, async route => {
     const req = route.request(), path = new URL(req.url()).pathname;
     const json = (value: unknown) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(value) });

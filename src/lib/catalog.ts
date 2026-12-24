@@ -244,6 +244,43 @@ export async function loadCatalog(mode: "staff" | "public" = "staff"): Promise<C
   };
 }
 
+type ImportIdentityRow = Pick<ProductRow, "id" | "name" | "sku" | "status">;
+
+/** Read all staff-visible identities, including rows beyond the REST response limit. */
+export async function loadImportProducts() {
+  const db = supabase();
+  await requireAdmin();
+  const products: Pick<Product, "name" | "sku" | "status">[] = [];
+  let lastId: string | undefined;
+  while (true) {
+    const page = db.from("products").select("id,name,sku,status").order("id").limit(500);
+    const { data, error } = await withRequestDeadline(lastId ? page.gt("id", lastId) : page, "check import duplicates");
+    if (error) throw backendError(error.message, "check import duplicates");
+    const rows = data as ImportIdentityRow[];
+    if (!rows.length) return products;
+    products.push(...rows.map(({ name, sku, status }) => ({ name, sku, status })));
+    const nextId = rows[rows.length - 1].id;
+    if (!nextId || (lastId && nextId <= lastId)) throw new Error("Unable to verify all existing product IDs.");
+    lastId = nextId;
+  }
+}
+
+/** Insert a new draft without the editor's upsert behavior. */
+export async function insertImportedDraft(product: Product): Promise<"saved" | "duplicate-sku"> {
+  const draft: Product = { ...product, status: "draft", images: [], featured: false };
+  validateProduct(draft);
+  await requireAdmin();
+  const db = supabase();
+  const capabilities = await loadCatalogCapabilities(db);
+  const { data, error } = await db.from("products").insert(toRow(draft, capabilities)).select("id").single();
+  if (error?.code === "23505" && /products_sku_unique|\bsku\b/i.test([error.message, error.details].join(" "))) {
+    return "duplicate-sku";
+  }
+  if (error) throw backendError(error.message, "import this draft");
+  if (!data) throw new Error("The draft was not saved.");
+  return "saved";
+}
+
 /** Throws a user-facing Error when the supplied product cannot be saved. */
 export function validateProduct(product: Product): void {
   if (product.displayOrder !== undefined &&
