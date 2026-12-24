@@ -36,9 +36,13 @@ it('keeps image-based view available even when native model uploads are disabled
     onChange: () => {},
     onPending: () => {},
   }));
-  expect(html).toContain('Real 3D model');
-  expect(html).toContain('3D model storage is not enabled');
-  expect(html).not.toContain('Choose model files');
+  expect(html).toContain('aria-label="Upload 3D model"');
+  expect(html).toContain('3D model upload is not available for this catalog.');
+  expect(html).not.toContain('type="file"');
+  expect(html).not.toContain('Choose 3D file');
+  const photoHtml = renderToStaticMarkup(createElement(ProductPhotoViewer, { images: photos, productName: 'Test chair' }));
+  expect(photoHtml).toContain('chair-front.webp');
+  expect(photoHtml).toContain('Previous product photo');
 });
 
 it('retains true 3D upload as an optional advanced control', () => {
@@ -54,10 +58,13 @@ it('retains true 3D upload as an optional advanced control', () => {
     onChange: () => {},
     onPending: () => {},
   }));
-  expect(html).toContain('Real 3D model');
-  expect(html).toContain('Save this product as a draft first');
-  expect(html).toContain('Or upload an existing 3D model file');
-  expect(html).toContain('Choose model files');
+  expect(html).toContain('aria-label="Upload 3D model files"');
+  expect(html).toContain('type="file"');
+  expect(html).toContain('.glb');
+  expect(html).toContain('.obj');
+  expect(html).toContain('Choose 3D file');
+  expect(html).not.toContain('3D model upload is not available');
+  expect(html).not.toContain('Generate 3D');
 });
 
 it('rejects unsaved product photos before AI 3D generation', () => {
