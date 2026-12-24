@@ -42,6 +42,12 @@ jobs:
       - name: Unit tests
         run: npm test
 
+      - name: AEO first-response and published-only isolation checks
+        run: node --test tests/aeo-public-pages.test.mjs tests/phase2-product-description.test.mjs
+
+      - name: Build Cloudflare artifact (no deployment)
+        run: npm run build:cloudflare
+
       - name: Install browser test dependencies
         run: npx playwright install --with-deps chromium
 
