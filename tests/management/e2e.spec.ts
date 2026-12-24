@@ -96,6 +96,12 @@ async function backend(page: Page, initial: Record<string, unknown>[] = [], feat
     uploads: () => uploadCount, storedModels, holdUploads: (gate: Promise<void>) => { uploadGate = gate; } };
 }
 
+async function removePhoto(page: Page, index: number) {
+  await page.getByRole('button', { name: `More actions for photo ${index}`, exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Delete', exact: true }).click();
+  await page.getByRole('dialog', { name: 'Remove photo?', exact: true }).getByRole('button', { name: 'Remove photo', exact: true }).click();
+}
+
 test('a non-GLB model is previewed, saved and opened by customers, and can be removed', async ({ page }) => {
   const id = '90000000-0000-4000-8000-000000000118';
   const product = { id, name: 'Model browser fixture', sku: 'TEST-MODEL-1', category_id: bruttiCategories[0].id,
@@ -107,11 +113,11 @@ test('a non-GLB model is previewed, saved and opened by customers, and can be re
   await page.getByRole('navigation', { name: 'Admin navigation' }).getByRole('button', { name: /Products/ }).click();
   await page.getByRole('button', { name: 'Edit Model browser fixture', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Edit product' });
-  const toolsToggle = dialog.getByRole('button', { name: /3D tools/ });
-  await expect(toolsToggle).toHaveAttribute('aria-expanded', 'false');
+  const toolsToggle = dialog.getByRole('tab', { name: /3D Model/ });
+  await expect(toolsToggle).toHaveAttribute('aria-selected', 'false');
   await expect(dialog.getByRole('region', { name: 'Real 3D model', exact: true })).toHaveCount(0);
   await toolsToggle.click();
-  await expect(toolsToggle).toHaveAttribute('aria-expanded', 'true');
+  await expect(toolsToggle).toHaveAttribute('aria-selected', 'true');
   const section = dialog.getByRole('region', { name: 'Real 3D model', exact: true });
   await expect(section.getByText('Generate a real 3D model')).toBeVisible();
   await section.getByText('Or upload an existing 3D model file').click();
@@ -148,7 +154,7 @@ test('a non-GLB model is previewed, saved and opened by customers, and can be re
   await page.goto('/#/admin');
   await page.getByRole('navigation', { name: 'Admin navigation' }).getByRole('button', { name: /Products/ }).click();
   await page.getByRole('button', { name: 'Edit Model browser fixture', exact: true }).click();
-  await dialog.getByRole('button', { name: /3D tools/ }).click();
+  await dialog.getByRole('tab', { name: /3D Model/ }).click();
   await dialog.getByRole('button', { name: 'Remove model' }).click();
   await dialog.getByRole('button', { name: 'Save product' }).click();
   await expect(dialog).toHaveCount(0);
@@ -165,8 +171,8 @@ test('Draft with unknown sizes persists; edit, upload, publish, public filters a
   await page.goto('/#/admin');
   await page.getByRole('button', { name: 'Add product', exact: true }).click();
   const dialog = page.getByRole('dialog');
-  await dialog.getByLabel('Product name').fill('Browser regression item');
-  await dialog.getByLabel(/^SKU/).fill('TEST-CRUD-1');
+  await dialog.getByLabel('Name').fill('Browser regression item');
+  await expect(dialog.locator('output[aria-labelledby="catalog-product-id-label"]')).toBeVisible();
   await expect(dialog.getByLabel('Display order', { exact: true })).toHaveCount(0); // Not available until ordering capability is enabled.
   // Unknown dimensions remain zero: this must pass native form validation for Draft.
   await dialog.getByRole('button', { name: 'Save product', exact: true }).click();
@@ -177,39 +183,39 @@ test('Draft with unknown sizes persists; edit, upload, publish, public filters a
   await page.getByRole('button', { name: 'Edit Browser regression item', exact: true }).click();
   const livePreview = dialog.getByRole('region', { name: 'Live preview', exact: true });
   await expect(livePreview.getByRole('heading', { name: 'Browser regression item', exact: true })).toBeInViewport();
-  await dialog.getByLabel('Product name').fill('Browser regression item edited');
+  await dialog.getByLabel('Name').fill('Browser regression item edited');
   await dialog.getByLabel('Description', { exact: true }).fill('Test-only product description.');
   await dialog.getByLabel('Materials', { exact: true }).fill('Test-only materials and finishing.');
   for (const key of ['width','depth','height']) await dialog.getByLabel(`${key} in centimetres`).fill('50');
-  await dialog.locator('input[type=file]').setInputFiles({ name: 'test-only-photo.png', mimeType: 'image/png', buffer: pixel });
-  await expect(dialog.locator('.image-editor-item')).toHaveCount(1);
+  await dialog.locator('input[type=file][accept="image/jpeg,image/png,image/webp"]').setInputFiles({ name: 'test-only-photo.png', mimeType: 'image/png', buffer: pixel });
+  await expect(dialog.locator('.brutti-media-photo-item')).toHaveCount(1);
   await expect(livePreview.getByRole('heading', { name: 'Browser regression item edited', exact: true })).toBeVisible();
   await expect(livePreview.getByText('Test-only product description.', { exact: true })).toBeVisible();
   await expect(livePreview.getByRole('img')).toBeVisible();
-  await dialog.getByLabel(/^Status/).selectOption('published');
-  await dialog.getByRole('button', { name: 'Save product', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Publish product', exact: true }).click();
+  await page.getByRole('dialog', { name: 'Publish this product?', exact: true }).getByRole('button', { name: 'Publish Product', exact: true }).click();
   await expect(dialog).toHaveCount(0);
   expect(db.records()[0]).toMatchObject({ name: 'Browser regression item edited', status: 'published' });
   expect(db.uploads()).toBe(1);
   await page.goto('/#/catalog');
-  await expect(page.locator('.pub-product-card')).toHaveCount(1);
-  await page.getByPlaceholder('Search kiosks, counters, materials…').fill('no-match');
-  await expect(page.locator('.pub-product-card')).toHaveCount(0);
-  await page.getByPlaceholder('Search kiosks, counters, materials…').fill('');
+  await expect(page.locator('.pub-catalog-tile')).toHaveCount(1);
+  await page.getByPlaceholder('Search projects, products or materials').fill('no-match');
+  await expect(page.locator('.pub-catalog-tile')).toHaveCount(0);
+  await page.getByPlaceholder('Search projects, products or materials').fill('');
   await page.locator('.pub-category-filters').getByRole('button', { name: 'Rentals', exact: true }).click();
-  await expect(page.locator('.pub-product-card')).toHaveCount(0);
+  await expect(page.locator('.pub-catalog-tile')).toHaveCount(0);
   await page.locator('.pub-category-filters').getByRole('button', { name: 'Racks & Shelves', exact: true }).click();
-  await expect(page.locator('.pub-product-card')).toHaveCount(1);
+  await expect(page.locator('.pub-catalog-tile')).toHaveCount(1);
   await page.goto('/#/admin');
   await page.getByRole('navigation', { name: 'Admin navigation' }).getByRole('button', { name: /Products/ }).click();
   await page.getByRole('button', { name: 'More actions for Browser regression item edited' }).click();
   await page.getByRole('button', { name: 'Archive', exact: true }).click();
   await expect.poll(() => db.records()[0].status).toBe('archived');
   await page.goto('/#/catalog');
-  await expect(page.locator('.pub-product-card')).toHaveCount(0);
+  await expect(page.locator('.pub-catalog-tile')).toHaveCount(0);
 });
 
-test('pending uploads preserve staff removals and alt-text edits and reject overlapping batches', async ({ page }) => {
+test('pending uploads protect existing photo metadata and reject save/removal until upload finishes', async ({ page }) => {
   const original = { id: '90000000-0000-4000-8000-000000000002', name: 'Upload regression fixture', sku: 'TEST-UPLOAD-1', category_id: bruttiCategories[0].id,
     description: '', materials: '', width: 0, depth: 0, height: 0, price: null, status: 'draft', availability: 'unavailable', featured: false,
     created_at: new Date().toISOString(), updated_at: new Date().toISOString(), images: [
@@ -223,18 +229,24 @@ test('pending uploads preserve staff removals and alt-text edits and reject over
   await page.getByRole('navigation', { name: 'Admin navigation' }).getByRole('button', { name: /Products/ }).click();
   await page.getByRole('button', { name: 'Edit Upload regression fixture', exact: true }).click();
   const dialog = page.getByRole('dialog');
-  await dialog.locator('input[type=file]').setInputFiles({ name: 'new-test-photo.png', mimeType: 'image/png', buffer: pixel });
-  await expect(dialog.getByRole('button', { name: 'Save product', exact: true })).toBeDisabled();
-  await expect(dialog.locator('input[type=file]')).toBeDisabled();
-  await dialog.getByLabel('Image 2 description').fill('Staff edit while upload is pending');
-  await dialog.getByRole('button', { name: 'Remove image 1', exact: true }).click();
+  await dialog.locator('input[type=file][accept="image/jpeg,image/png,image/webp"]').setInputFiles({ name: 'new-test-photo.png', mimeType: 'image/png', buffer: pixel });
+  await expect(dialog.locator('input[type=file][accept="image/jpeg,image/png,image/webp"]')).toBeDisabled();
+  // The current editor reports why Save is blocked instead of disabling the
+  // sticky action. Neither save nor photo deletion may change the record while uploading.
+  await dialog.getByRole('button', { name: 'Save product', exact: true }).click();
+  await expect(dialog.getByRole('alert')).toContainText('An image is still uploading');
+  expect(db.records()[0].images).toEqual(original.images);
+  await dialog.getByRole('button', { name: 'More actions for photo 1', exact: true }).click();
+  await expect(dialog.getByRole('menuitem', { name: 'Delete', exact: true })).toBeDisabled();
   release();
-  await expect(dialog.locator('.image-editor-item')).toHaveCount(2);
-  await expect(dialog.getByLabel('Image 1 description')).toHaveValue('Staff edit while upload is pending');
+  await expect(dialog.locator('.brutti-media-photo-item')).toHaveCount(3);
+  await dialog.getByRole('button', { name: 'More actions for photo 1', exact: true }).click();
+  await removePhoto(page, 1);
+  await expect(dialog.locator('.brutti-media-photo-item')).toHaveCount(2);
   await dialog.getByRole('button', { name: 'Save product', exact: true }).click();
   await expect(dialog).toHaveCount(0);
   const images = db.records()[0].images as { id: string; alt: string }[];
-  expect(images[0]).toMatchObject({ id: 'second', alt: 'Staff edit while upload is pending' });
+  expect(images[0]).toMatchObject({ id: 'second', alt: 'Second source photo' });
   expect(images.some(image => image.id === 'first')).toBe(false);
   expect(db.uploads()).toBe(1);
 });
@@ -246,12 +258,12 @@ test('visible catalog picks up remote publishing and preserves starting-price se
     created_at: new Date().toISOString(), updated_at: new Date().toISOString(), images: [{ id: 'price-test-photo', alt: 'Test-only image', url: `${endpoint}/storage/v1/object/public/product-images/test.png` }] };
   const db = await backend(page, [row]);
   await page.goto('/#/catalog');
-  await expect(page.locator('.pub-product-card')).toHaveCount(0);
+  await expect(page.locator('.pub-catalog-tile')).toHaveCount(0);
   db.records()[0].status = 'published';
   await page.clock.fastForward(30_000);
-  await expect(page.locator('.pub-product-card')).toHaveCount(1);
-  await expect(page.locator('.pub-product-card')).toContainText(/Starting from RM\s?1,234.56/);
-  await page.locator('.pub-product-card').click();
+  await expect(page.locator('.pub-catalog-tile')).toHaveCount(1);
+  await expect(page.locator('.pub-catalog-tile')).toContainText(/Starting from RM\s?1,234.56/);
+  await page.locator('.pub-catalog-tile').getByRole('link', { name: /View details for/ }).click();
   await expect(page.locator('.pub-detail-price')).toContainText(/Starting from RM\s?1,234.56/);
   db.records()[0].status = 'archived';
   await page.clock.fastForward(30_000);
@@ -281,7 +293,7 @@ test('staff display order persists and curated public sorting keeps featured pro
   await page.getByLabel('Sort products').selectOption('display-order');
   await expect(page.locator('tbody tr').first()).toContainText('Higher order');
   await page.goto('/#/catalog');
-  await expect(page.locator('.pub-product-card h3')).toHaveText(['Featured high order', 'Higher order', 'Lower order']);
+  await expect(page.locator('.pub-catalog-tile h3')).toHaveText(['Featured high order', 'Higher order', 'Lower order']);
 });
 
 test('removing a shared photo waits for its final product reference before Storage API cleanup', async ({ page }) => {
@@ -291,7 +303,7 @@ test('removing a shared photo waits for its final product reference before Stora
   await page.getByRole('navigation', { name: 'Admin navigation' }).getByRole('button', { name: /Products/ }).click();
   await page.getByRole('button', { name: 'Edit Shared photo owner A', exact: true }).click();
   const dialog = page.getByRole('dialog');
-  await dialog.getByRole('button', { name: 'Remove image 1', exact: true }).click();
+  await removePhoto(page, 1);
   await dialog.getByRole('button', { name: 'Save product', exact: true }).click();
   await expect(dialog).toHaveCount(0);
   expect(db.removals()).toEqual([]);
@@ -312,7 +324,7 @@ test('an expired authorization during deletion leaves the product visible and re
   await page.getByRole('button', { name: 'Delete', exact: true }).click();
   await expect(page.getByRole('alert')).toContainText('was not deleted');
   expect(db.records()).toHaveLength(1);
-  await expect(page.getByRole('status')).toHaveCount(0);
+  await expect(page.locator('.toast').filter({ hasText: 'Product deleted' })).toHaveCount(0);
 });
 
 test('a completed product save reports remaining photos when Storage cleanup fails', async ({ page }) => {
@@ -321,7 +333,7 @@ test('a completed product save reports remaining photos when Storage cleanup fai
   await page.getByRole('navigation', { name: 'Admin navigation' }).getByRole('button', { name: /Products/ }).click();
   await page.getByRole('button', { name: 'Edit Cleanup warning fixture', exact: true }).click();
   const dialog = page.getByRole('dialog');
-  await dialog.getByRole('button', { name: 'Remove image 1', exact: true }).click();
+  await removePhoto(page, 1);
   await dialog.getByRole('button', { name: 'Save product', exact: true }).click();
   await expect(dialog).toHaveCount(0);
   await expect(page.getByRole('status')).toContainText(/Product saved;.*images may remain/);
@@ -337,22 +349,25 @@ for (const finish of ['save-after-removal', 'discard', 'save-retained', 'discard
     await page.goto('/#/admin');
     await page.getByRole('button', { name: 'Add product', exact: true }).click();
     const dialog = page.getByRole('dialog');
-    await dialog.getByLabel('Product name').fill('Upload lifecycle fixture');
-    await dialog.getByLabel(/^SKU/).fill('TEST-LIFECYCLE-1');
-    await dialog.locator('input[type=file]').setInputFiles({ name: 'test-lifecycle.png', mimeType: 'image/png', buffer: pixel });
+    await dialog.getByLabel('Name').fill('Upload lifecycle fixture');
+    await expect(dialog.locator('output[aria-labelledby="catalog-product-id-label"]')).toBeVisible();
+    await dialog.locator('input[type=file][accept="image/jpeg,image/png,image/webp"]').setInputFiles({ name: 'test-lifecycle.png', mimeType: 'image/png', buffer: pixel });
     if (finish === 'navigate-during-upload') {
-      await expect(dialog.getByRole('button', { name: 'Save product', exact: true })).toBeDisabled();
+      await expect(dialog.locator('input[type=file][accept="image/jpeg,image/png,image/webp"]')).toBeDisabled();
+      await dialog.getByRole('button', { name: 'Save product', exact: true }).click();
+      await expect(dialog.getByRole('alert')).toContainText('An image is still uploading');
+      expect(db.records()).toEqual([]);
       await page.goto('/#/catalog');
       release?.();
       await expect.poll(() => db.removals().length).toBe(1);
       expect(db.records()).toEqual([]);
       return;
     }
-    await expect(dialog.locator('.image-editor-item')).toHaveCount(1);
-    if (finish === 'save-after-removal') await dialog.getByRole('button', { name: 'Remove image 1', exact: true }).click();
+    await expect(dialog.locator('.brutti-media-photo-item')).toHaveCount(1);
+    if (finish === 'save-after-removal') await removePhoto(page, 1);
     if (finish.startsWith('discard')) {
-      page.once('dialog', prompt => prompt.accept());
-      await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+      await dialog.getByRole('button', { name: 'Close product editor', exact: true }).click();
+      await page.getByRole('button', { name: 'Discard changes', exact: true }).click();
     } else await dialog.getByRole('button', { name: 'Save product', exact: true }).click();
     await expect(dialog).toHaveCount(0);
     if (finish === 'discard-failed-cleanup') {
@@ -395,17 +410,17 @@ test('real websocket table notifications reload server records and never merge d
   });
   await page.goto('/#/catalog');
   await expect.poll(() => Boolean(emit)).toBe(true);
-  await expect(page.locator('.pub-product-card')).toHaveCount(0);
+  await expect(page.locator('.pub-catalog-tile')).toHaveCount(0);
   const reads = db.reads();
   db.records()[0].status = 'published'; emit!('products');
-  await expect(page.locator('.pub-product-card')).toHaveCount(1);
+  await expect(page.locator('.pub-catalog-tile')).toHaveCount(1);
   expect(db.reads()).toBeGreaterThan(reads);
-  await expect(page.locator('.pub-product-card')).toContainText('Realtime browser fixture');
+  await expect(page.locator('.pub-catalog-tile')).toContainText('Realtime browser fixture');
   await expect(page.getByText('Never render payload')).toHaveCount(0);
   db.categories()[0].name = 'Realtime category update'; emit!('categories');
   await expect(page.locator('.pub-category-filters').getByRole('button', { name: 'Realtime category update', exact: true })).toBeVisible();
   db.records()[0].status = 'archived'; emit!('products', 'DELETE');
-  await expect(page.locator('.pub-product-card')).toHaveCount(0);
+  await expect(page.locator('.pub-catalog-tile')).toHaveCount(0);
 });
 
 for (const viewport of [{ width: 1440, height: 1000 }, { width: 390, height: 844 }, { width: 320, height: 740 }, { width: 844, height: 390 }]) {
@@ -416,16 +431,23 @@ for (const viewport of [{ width: 1440, height: 1000 }, { width: 390, height: 844
     await expect(page.getByRole('button', { name: 'Add product', exact: true })).toBeVisible();
     await page.evaluate(() => document.fonts.ready);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-    const breadcrumb = await page.locator('.breadcrumbs').boundingBox();
-    const actions = await page.locator('.topbar-actions').boundingBox();
-    expect(breadcrumb).not.toBeNull();
-    expect(actions).not.toBeNull();
-    const overlap = breadcrumb!.x < actions!.x + actions!.width && actions!.x < breadcrumb!.x + breadcrumb!.width &&
-      breadcrumb!.y < actions!.y + actions!.height && actions!.y < breadcrumb!.y + breadcrumb!.height;
-    expect(overlap, 'Admin breadcrumb and connection/actions must never overlap').toBe(false);
+    // Check the actual header controls, which replaced the old breadcrumb.
+    const header = page.locator('.topbar');
+    await expect(header.getByRole('button', { name: 'Open account menu', exact: true })).toBeVisible();
+    const collisions = await header.evaluate(element => {
+      const controls = Array.from(element.querySelectorAll('.catalog-mobile-menu, .catalog-header-search, .theme-toggle, .catalog-header-icon-button, .header-profile'))
+        .map(control => ({ label: control.getAttribute('aria-label') || control.className, rect: control.getBoundingClientRect() }))
+        .filter(({ rect }) => rect.width > 0 && rect.height > 0);
+      return controls.flatMap((a, i) => controls.slice(i + 1).filter(b =>
+        a.rect.left < b.rect.right - 1 && b.rect.left < a.rect.right - 1 &&
+        a.rect.top < b.rect.bottom - 1 && b.rect.top < a.rect.bottom - 1
+      ).map(b => `${a.label} overlaps ${b.label}`));
+    });
+    expect(collisions, 'Visible admin header controls must never overlap').toEqual([]);
     await page.screenshot({ path: testInfo.outputPath('admin-test-fixtures.png'), fullPage: true });
     await page.goto('/#/catalog');
-    await expect(page.getByRole('heading', { name: 'Considered spaces. Crafted to belong.' })).toBeVisible();
+    await expect(page.locator('.pub-hero h1')).toHaveText(/Considered spaces\.|Brutti's Collection/);
+    await expect(page.locator('.pub-hero h1')).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.screenshot({ path: testInfo.outputPath('public-empty-test-backend.png'), fullPage: true });
   });
@@ -492,11 +514,11 @@ test('existing product photos generate a real GLB through the authenticated serv
   await page.getByRole('navigation', { name: 'Admin navigation' }).getByRole('button', { name: /Products/ }).click();
   await page.getByRole('button', { name: 'Edit Photo to 3D fixture', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Edit product' });
-  const toolsToggle = dialog.getByRole('button', { name: /3D tools/ });
-  await expect(toolsToggle).toHaveAttribute('aria-expanded', 'false');
+  const toolsToggle = dialog.getByRole('tab', { name: /3D Model/ });
+  await expect(toolsToggle).toHaveAttribute('aria-selected', 'false');
   await expect(dialog.getByRole('region', { name: 'Real 3D model', exact: true })).toHaveCount(0);
   await toolsToggle.click();
-  await expect(toolsToggle).toHaveAttribute('aria-expanded', 'true');
+  await expect(toolsToggle).toHaveAttribute('aria-selected', 'true');
   const section = dialog.getByRole('region', { name: 'Real 3D model', exact: true });
   await expect(section.getByRole('button', { name: 'Use photo 1 for 3D generation' })).toHaveAttribute('aria-pressed', 'true');
   await expect(section.getByRole('button', { name: 'Use photo 2 for 3D generation' })).toHaveAttribute('aria-pressed', 'false');
@@ -541,7 +563,7 @@ test('without a connected GPU, staff can use free TRELLIS demo and import a genu
   await page.getByRole('navigation', { name: 'Admin navigation' }).getByRole('button', { name: /Products/ }).click();
   await page.getByRole('button', { name: 'Edit Community 3D demo fixture', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Edit product' });
-  await dialog.getByRole('button', { name: /3D tools/ }).click();
+  await dialog.getByRole('tab', { name: /3D Model/ }).click();
   const region = dialog.getByRole('region', { name: 'Real 3D model', exact: true });
   const offline = region.getByRole('group', { name: 'Generate 3D without a GPU server' });
   await expect(offline.getByText('Try real 3D without Meshy or your own GPU')).toBeVisible();

@@ -108,8 +108,11 @@ async function openAdmin(page: Page) {
   await expect(page.locator('.profile-copy strong')).toHaveText(/.+/);
   // Recent-product teaser was removed from the approved Overview. Verify live
   // inventory data through the current glass KPI instead.
-  await expect(page.getByRole('button', { name: 'View all products' })).toBeVisible();
-  await expect(page.locator('.overview-stats .overview-stat').first().locator(':scope > strong')).toHaveText('1');
+  await expect(page.getByRole('heading', { name: 'Catalog overview', exact: true })).toBeVisible();
+  // Desktop and phone have different approved dashboard summaries. Read the
+  // accessible value, rather than concatenating its animated and SR-only spans.
+  const total = page.locator('.catalog-command-meta:visible > :first-child strong > span:not([aria-hidden])');
+  await expect(total).toHaveText('1');
   await page.evaluate(() => document.fonts.ready);
 }
 
@@ -239,7 +242,7 @@ test('premium sidebar remains useful on narrow mobile and short screens', async 
   expect(measurements.width).toBeLessThan(measurements.viewport);
   expect(measurements.horizontalOverflow).toBe(false);
   await sidebar.getByRole('button', { name: /View public catalog/ }).click();
-  await expect(page.getByRole('heading', { name: /Considered spaces/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: "Brutti's Collection", exact: true })).toBeVisible();
 });
 
 test('latest change appears only on Overview, not in sidebar, and opens Activity Log', async ({ page }) => {
@@ -369,8 +372,11 @@ test('Overview auto sync and read-only draft checks remain actionable', async ({
   await expect(sync).toContainText('Auto-sync enabled');
   // Recent-product teaser was removed from the approved Overview. Verify live
   // inventory data through the current glass KPI instead.
-  await expect(page.getByRole('button', { name: 'View all products' })).toBeVisible();
-  await expect(page.locator('.overview-stats .overview-stat').first().locator(':scope > strong')).toHaveText('1');
+  await expect(page.getByRole('heading', { name: 'Catalog overview', exact: true })).toBeVisible();
+  // Desktop and phone have different approved dashboard summaries. Read the
+  // accessible value, rather than concatenating its animated and SR-only spans.
+  const total = page.locator('.catalog-command-meta:visible > :first-child strong > span:not([aria-hidden])');
+  await expect(total).toHaveText('1');
   const checks = page.locator('.atelier-checklist');
   await expect(checks).toContainText('Details to verify');
   await expect(checks).toContainText('Dimensions not confirmed');
@@ -702,11 +708,16 @@ test('header provides my profile and a dark-mode toggle', async ({ page }) => {
   await backend(page);
   await page.goto('/#/admin');
   const header = page.locator('.topbar');
-  await expect(header.getByRole('button', { name: 'Open my profile', exact: true })).toBeVisible();
+  await expect(header.getByRole('button', { name: 'Open account menu', exact: true })).toBeVisible();
   await expect(header.getByRole('button', { name: 'Switch to dark mode', exact: true })).toBeVisible();
-  await expect(header.getByRole('button', { name: 'Sign out', exact: true })).toBeVisible();
+  await header.getByRole('button', { name: 'Open account menu', exact: true }).click();
+  await expect(header.getByRole('menuitem', { name: 'Sign out', exact: true })).toBeVisible();
+  await expect(header.getByRole('menuitem', { name: 'My profile', exact: true })).toBeVisible();
+  await expect(header.getByRole('menu', { name: 'Account' })).toContainText(fixtureUser.email);
   await expect(header.locator('.profile-copy strong')).toHaveText('Alex Fixture');
-  await expect(header.locator('.profile-copy small')).toHaveText('Catalog administrator');
+  // Roles are displayed on the existing account profile rather than the header.
+  await header.getByRole('menuitem', { name: 'My profile', exact: true }).click();
+  await expect(page.locator('.account-role')).toHaveText('Catalog administrator');
   await expect(header.locator('.profile-avatar')).toHaveText('AF');
   await expect(page.locator('.sidebar .account')).toHaveCount(0);
   await expect(page.getByRole('navigation', { name: 'Admin navigation' }).getByRole('button', { name: 'My profile', exact: true })).toHaveCount(0);
@@ -715,8 +726,9 @@ test('header provides my profile and a dark-mode toggle', async ({ page }) => {
 test('header profile opens the existing account form and saved Auth metadata updates the header', async ({ page }) => {
   const db = await backend(page, { role: 'admin' });
   await openAdmin(page);
-  await expect(page.locator('.profile-copy small')).toHaveText('Admin');
-  await page.getByRole('button', { name: 'Open my profile', exact: true }).click();
+  await page.getByRole('button', { name: 'Open account menu', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'My profile', exact: true }).click();
+  await expect(page.locator('.account-role')).toHaveText('Admin');
   await expect(page.getByRole('heading', { name: 'My profile.', exact: true })).toBeVisible();
   await expect(page.getByLabel('Display name', { exact: true })).toHaveValue('Alex Fixture');
   await expect(page.getByLabel('Login email', { exact: true })).toHaveAttribute('readonly', '');
@@ -735,19 +747,22 @@ test('header profile opens the existing account form and saved Auth metadata upd
 test('header sign out terminates the intercepted session', async ({ page }) => {
   const db = await backend(page);
   await openAdmin(page);
-  await page.getByRole('button', { name: 'Sign out', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Welcome back.', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Open account menu', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Sign out', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Brutti’s Collection', exact: true })).toBeVisible();
   expect(db.signedOut()).toBe(true);
 });
 
 test('failed remote header sign out reports its error after leaving My profile', async ({ page }) => {
   const db = await backend(page, { logoutFailure: true, savedTheme: 'dark' });
   await openAdmin(page);
-  await page.getByRole('button', { name: 'Open my profile', exact: true }).click();
+  await page.getByRole('button', { name: 'Open account menu', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'My profile', exact: true }).click();
   await expect(page.getByLabel('Display name', { exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Sign out', exact: true }).click();
+  await page.getByRole('button', { name: 'Open account menu', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Sign out', exact: true }).click();
   await expect(page.getByRole('alert')).toContainText('Fixture sign out temporarily unavailable.');
-  await expect(page.getByRole('heading', { name: 'Welcome back.', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Brutti’s Collection', exact: true })).toBeVisible();
   expect(await page.evaluate(() => localStorage.getItem('sb-catalog-browser-test-auth-token'))).toBeNull();
   expect(db.signedOut()).toBe(false);
 });
@@ -803,7 +818,8 @@ test('blocked theme storage still allows the admin UI and theme switch', async (
   await expectTheme(page, 'dark');
   await page.getByRole('button', { name: 'Switch to light mode', exact: true }).click();
   await expectTheme(page, 'light');
-  await page.getByRole('button', { name: 'Open my profile', exact: true }).click();
+  await page.getByRole('button', { name: 'Open account menu', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'My profile', exact: true }).click();
   await expect(page.getByLabel('Display name', { exact: true })).toHaveValue('Alex Fixture');
   expect(errors).toEqual([]);
 });
@@ -813,18 +829,21 @@ test('unavailable role-management RPC keeps Users hidden but approved admins can
   await openAdmin(page);
   const navigation = page.getByRole('navigation', { name: 'Admin navigation' });
   await page.getByRole('button', { name: 'Switch to dark mode', exact: true }).click();
-  await page.getByRole('button', { name: 'Open my profile', exact: true }).click();
+  await page.getByRole('button', { name: 'Open account menu', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'My profile', exact: true }).click();
   await expect(page.getByLabel('Display name', { exact: true })).toBeVisible();
   await expect(navigation.getByRole('button', { name: 'Users', exact: true })).toHaveCount(0);
   await expect(navigation.getByRole('button', { name: 'Activity log', exact: true })).toBeVisible();
-  await expect(page.locator('.profile-copy small')).toHaveText('Catalog administrator');
+  await expect(page.locator('.account-role')).toHaveText('Catalog administrator');
 });
 
 for (const role of ['super_admin', 'admin', 'editor'] as const) {
   test(`${role} navigation retains existing management permission gates`, async ({ page }) => {
     await backend(page, { role, savedTheme: 'dark' });
     await openAdmin(page);
-    await expect(page.locator('.profile-copy small')).toHaveText(role === 'super_admin' ? 'Super Admin' : role === 'admin' ? 'Admin' : 'Editor');
+    await page.getByRole('button', { name: 'Open account menu', exact: true }).click();
+    await page.getByRole('menuitem', { name: 'My profile', exact: true }).click();
+    await expect(page.locator('.account-role')).toHaveText(role === 'super_admin' ? 'Super Admin' : role === 'admin' ? 'Admin' : 'Editor');
     const navigation = page.getByRole('navigation', { name: 'Admin navigation' });
     await expect(navigation.getByRole('button', { name: 'Users', exact: true })).toHaveCount(role === 'super_admin' ? 1 : 0);
     await expect(navigation.getByRole('button', { name: 'Categories', exact: true })).toHaveCount(role === 'editor' ? 0 : 1);
@@ -842,7 +861,7 @@ test('dark admin navigation leaves the public catalog light and preserves the sa
   await expect(page.locator('.admin-app')).toHaveCount(0);
   const publicSurface = await colors(page.locator('.pub-app'));
   expect(publicSurface.backgroundLuminance).toBeGreaterThan(0.7);
-  await expect(page.locator('.pub-product-card')).toContainText(fixtureProduct.name);
+  await expect(page.locator('.pub-catalog-tile')).toContainText(fixtureProduct.name);
   await page.goto('/#/admin');
   await expectTheme(page, 'dark');
 });
@@ -885,7 +904,7 @@ test('dark theme covers table, navigation, product and category forms, and accou
   await backend(page, { savedTheme: 'dark' });
   await openAdmin(page);
   await page.getByRole('navigation', { name: 'Admin navigation' }).getByRole('button', { name: /Products/ }).click();
-  await expectReadable(page, ['.profile-copy strong', '.profile-copy small', '.sidebar .nav-item.active', '.product-cell strong', '.product-cell small', 'thead th', '.price-cell', '.status-badge', '.panel-heading p', '.table-footer'], true);
+  await expectReadable(page, ['.profile-copy strong', '.sidebar .nav-item.active', '.product-cell strong', '.product-cell small', 'thead th', '.price-cell', '.status-badge', '.panel-heading p', '.table-footer'], true);
   const searchPlaceholder = await colors(page.getByLabel('Search products', { exact: true }), '::placeholder');
   expect(searchPlaceholder.contrast, `Search placeholder: ${JSON.stringify(searchPlaceholder)}`).toBeGreaterThanOrEqual(4.5);
   for (const selector of ['.theme-toggle svg', '.header-signout svg']) {
@@ -905,7 +924,8 @@ test('dark theme covers table, navigation, product and category forms, and accou
   await expect(page.getByRole('dialog', { name: 'Edit category', exact: true })).toBeVisible();
   await expectReadable(page, ['.modal-heading h2', '.category-form label', '.category-form input', '.category-form textarea'], true);
   await page.getByRole('button', { name: 'Close dialog', exact: true }).click();
-  await page.getByRole('button', { name: 'Open my profile', exact: true }).click();
+  await page.getByRole('button', { name: 'Open account menu', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'My profile', exact: true }).click();
   await expect(page.getByLabel('Display name', { exact: true })).toBeVisible();
   await expectReadable(page, ['.account-identity h2', '.account-identity p', '.account-role', '.account-settings label', '#account-name', '#account-email', '.account-hint', '.account-mini p', '.account-privacy'], true);
 });
@@ -928,9 +948,13 @@ test('keyboard users can switch theme and open their profile', async ({ page }) 
   expect(focusColors.contrast, `Light keyboard focus outline: ${JSON.stringify(focusColors)}`).toBeGreaterThanOrEqual(3);
   await page.keyboard.press('Space');
   await expectTheme(page, 'dark');
-  const profile = page.getByRole('button', { name: 'Open my profile', exact: true });
+  const profile = page.getByRole('button', { name: 'Open account menu', exact: true });
   await profile.focus();
   await expect(profile).toBeFocused();
+  await page.keyboard.press('Enter');
+  const myProfile = page.getByRole('menuitem', { name: 'My profile', exact: true });
+  await expect(myProfile).toBeVisible();
+  await myProfile.focus();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', { name: 'My profile.', exact: true })).toBeVisible();
   await expect(page.getByLabel('Display name', { exact: true })).toBeVisible();
@@ -960,7 +984,7 @@ for (const viewport of [{ width: 320, height: 740 }, { width: 390, height: 844 }
       });
       expect(overflowAudit.document, `${theme} document overflow: ${JSON.stringify(overflowAudit)}`).toBeLessThanOrEqual(overflowAudit.viewport);
       const collisions = await page.locator('.topbar').evaluate(header => {
-        const selectors = ['.breadcrumbs', '.connection-pill', '.catalog-link', '.header-profile', '[aria-label="Switch to dark mode"]', '[aria-label="Switch to light mode"]', '[aria-label="Sign out"]'];
+        const selectors = ['.catalog-mobile-menu', '.catalog-header-search', '.header-profile', '.catalog-header-icon-button', '[aria-label="Switch to dark mode"]', '[aria-label="Switch to light mode"]'];
         const boxes = selectors.flatMap(selector => {
           const element = header.querySelector(selector);
           if (!element || getComputedStyle(element).display === 'none') return [];
@@ -980,7 +1004,7 @@ for (const viewport of [{ width: 320, height: 740 }, { width: 390, height: 844 }
         }).map(button => button.getAttribute('aria-label') || button.textContent);
       });
       expect(escaped, `${theme} header controls must fit their header`).toEqual([]);
-      await expect(page.getByRole('button', { name: 'Open my profile', exact: true })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Open account menu', exact: true })).toBeVisible();
       if (viewport.width > 800) {
         const sidebarBounds = await page.locator('.admin-app .sidebar').evaluate(sidebar => {
           const rail = sidebar.getBoundingClientRect();
@@ -1031,7 +1055,8 @@ for (const viewport of [{ width: 320, height: 740 }, { width: 390, height: 844 }
         expect(wrapping.rowHeight, `${theme} fixture product row should remain compact`).toBeLessThanOrEqual(140);
       }
     }
-    await page.getByRole('button', { name: 'Open my profile', exact: true }).click();
+    await page.getByRole('button', { name: 'Open account menu', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'My profile', exact: true }).click();
     await expect(page.getByLabel('Display name', { exact: true })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Profile document overflow').toBe(true);
     const toggle = page.getByRole('button', { name: 'Switch to light mode', exact: true });
