@@ -91,7 +91,8 @@ export async function listCatalogStaff(): Promise<StaffMember[]> {
     throw new Error("Account Permission is available to Admin and Super Admin only.");
   const { data, error } = await catalogClient().rpc("catalog_list_staff_status");
   if (error) throw new Error(error.message);
-  return (data || []) as StaffMember[];
+  if (data != null && !Array.isArray(data)) throw new Error("The staff directory returned an invalid response. Please try again.");
+  return (data ?? []) as StaffMember[];
 }
 export async function updateStaffRole(userId: string, role: StaffRole | null): Promise<void> {
   const account = await getAccountSummary();
@@ -130,6 +131,7 @@ export async function listPendingCatalogStaff(): Promise<PendingCatalogStaff[]> 
     throw new Error("Account Permission is available to Admin and Super Admin only.");
   const { data, error } = await catalogClient().rpc("catalog_list_pending_staff");
   if (error) throw new Error(error.message);
+  if (data != null && !Array.isArray(data)) throw new Error("The pending staff directory returned an invalid response. Please try again.");
   return (data ?? []) as PendingCatalogStaff[];
 }
 

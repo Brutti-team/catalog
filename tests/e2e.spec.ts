@@ -42,13 +42,10 @@ test("Brutti staff portal keeps the official brand and responsive kiosk login", 
   await expect(page.locator(".brutti-login-redesign")).toBeVisible();
   await expect(page.getByRole("img", { name: "Brutti official logo" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Brutti’s Collection" })).toBeVisible();
-  await expect(page.locator(".catalog-login-story")).toBeVisible();
-  await expect(page.locator(".catalog-login-story-copy")).toContainText("Crafted with care.");
+  await expect(page.locator(".catalog-login-auth-surface")).toBeVisible();
   await expect(page.getByRole("button", { name: "Go to collection" })).toBeVisible();
-  const photo = await page.locator(".catalog-login-story").evaluate(el => getComputedStyle(el).backgroundImage);
-  expect(photo).toContain("reference/kiosk.jpg");
   await page.setViewportSize({ width: 390, height: 844 });
-  await expect(page.locator(".catalog-login-story")).toBeVisible();
+  await expect(page.locator(".catalog-login-auth-surface")).toBeVisible();
   await expect(page.getByLabel("Email", { exact: true })).toBeVisible();
   await expect(page.getByLabel("Password", { exact: true })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -131,7 +128,9 @@ test("invite callback sets a verified user's password without granting admin mem
   expect(updates).toBe(0);
   await page.getByLabel("Confirm password", { exact: true }).fill("new-invite-password");
   await page.getByRole("button", { name: "Save password" }).click();
-  await expect(page.getByRole("heading", { name: "Access restricted." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Brutti’s Collection" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Sign in", exact: true })).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem("sb-catalog-browser-test-auth-token"))).toBeNull();
   await expect(page.getByRole("button", { name: "Add product" })).toHaveCount(0);
   expect(updates).toBe(1);
 });

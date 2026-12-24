@@ -1,4 +1,6 @@
-@import url("https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Karla:wght@400;500;600;700&display=swap");
+/* Fonts are already loaded by the main catalog stylesheet. Do not repeat
+   external @imports in this lazy CSS chunk: a failed font request must not
+   prevent the public catalog from rendering. */
 
 /* Supplied Benua Brutti reference design: actual layout overhaul, not a palette swap.
    Admin and database-backed product operations remain separate and unchanged. */

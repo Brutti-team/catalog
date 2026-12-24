@@ -68,6 +68,9 @@ test.afterAll(async () => {
 
 test.beforeEach(async ({ page }) => {
   callbackTokenReceived = false;
+  // An unavailable third-party font must not block the lazy public view.
+  await page.route("https://fonts.googleapis.com/**", route => route.abort());
+  await page.routeWebSocket("**/realtime/v1/websocket**", () => {});
   await page.route(`${endpoint}/**`, async route => {
     const path = new URL(route.request().url()).pathname;
     if (path === '/auth/v1/user') {
